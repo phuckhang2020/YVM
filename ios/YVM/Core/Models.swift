@@ -10,6 +10,12 @@ struct Health: Decodable {
     let database: Database
 }
 
+struct PublicConfig: Decodable {
+    let language: String
+    let timezone: String
+    let appVersion: String
+}
+
 struct ProfilePublic: Decodable, Identifiable, Hashable {
     let id: Int
     let name: String

@@ -8,7 +8,7 @@ from app.api.deps import AdminDep, DbSession
 from app.api.v1.health import _yt_dlp_version
 from app.config import get_settings
 from app.models import DownloadJob, JobStatus, Video
-from app.models.settings import ADMIN_PASSWORD_HASH, DEFAULT_QUALITY, MIN_FREE_GB
+from app.models.settings import ADMIN_PASSWORD_HASH, DEFAULT_QUALITY, LANGUAGE, MIN_FREE_GB, TIMEZONE
 from app.schemas import JobCounts, PasswordChange, SettingsOut, SettingsPatch, SystemOut
 from app.services import app_settings
 from app.services.security import hash_secret, login_throttle, verify_secret
@@ -43,6 +43,9 @@ def _settings_out(session) -> SettingsOut:
         default_quality=app_settings.default_quality(session),
         min_free_gb=app_settings.min_free_gb(session),
         allowed_qualities=list(app_settings.ALLOWED_QUALITIES),
+        language=app_settings.language(session),
+        allowed_languages=list(app_settings.ALLOWED_LANGUAGES),
+        timezone=app_settings.timezone_name(session),
     )
 
 
@@ -57,6 +60,12 @@ def update_app_settings(body: SettingsPatch, _: AdminDep, session: DbSession):
         app_settings.set_value(session, DEFAULT_QUALITY, str(body.default_quality))
     if body.min_free_gb is not None:
         app_settings.set_value(session, MIN_FREE_GB, str(body.min_free_gb))
+    if body.language is not None:
+        app_settings.set_value(session, LANGUAGE, body.language)
+    if body.timezone is not None:
+        if not app_settings.is_valid_timezone(body.timezone):
+            raise HTTPException(422, detail={"code": "invalid_timezone"})
+        app_settings.set_value(session, TIMEZONE, body.timezone)
     session.commit()
     return _settings_out(session)
 

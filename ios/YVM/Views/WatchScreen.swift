@@ -56,11 +56,27 @@ final class PlayerController: ObservableObject {
     }
 }
 
+/// What the system player is showing right now. Updated synchronously by the
+/// AVPlayerViewController delegate, so it is already correct when SwiftUI calls onDisappear.
+final class PlayerPresentation {
+    var fullScreen = false
+    var pictureInPicture = false
+    /// False once the user really left the watch screen.
+    var screenVisible = true
+
+    /// Going full screen or into Picture in Picture hides the watch screen without leaving it.
+    var isPlayingElsewhere: Bool { fullScreen || pictureInPicture }
+}
+
 struct PlayerView: UIViewControllerRepresentable {
     let player: AVPlayer
+    let presentation: PlayerPresentation
+
+    func makeCoordinator() -> Coordinator { Coordinator(player: player, presentation: presentation) }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let vc = AVPlayerViewController()
+        vc.delegate = context.coordinator
         vc.player = player
         vc.allowsPictureInPicturePlayback = true
         vc.canStartPictureInPictureAutomaticallyFromInline = true
@@ -72,6 +88,49 @@ struct PlayerView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
         if vc.player !== player { vc.player = player }
+    }
+
+    final class Coordinator: NSObject, AVPlayerViewControllerDelegate {
+        private let player: AVPlayer
+        private let presentation: PlayerPresentation
+
+        init(player: AVPlayer, presentation: PlayerPresentation) {
+            self.player = player
+            self.presentation = presentation
+        }
+
+        func playerViewController(
+            _ playerViewController: AVPlayerViewController,
+            willBeginFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
+        ) {
+            presentation.fullScreen = true
+        }
+
+        func playerViewController(
+            _ playerViewController: AVPlayerViewController,
+            willEndFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
+        ) {
+            coordinator.animate(alongsideTransition: nil) { [presentation] context in
+                if !context.isCancelled { presentation.fullScreen = false }
+            }
+        }
+
+        func playerViewControllerWillStartPictureInPicture(_ playerViewController: AVPlayerViewController) {
+            presentation.pictureInPicture = true
+        }
+
+        func playerViewControllerDidStopPictureInPicture(_ playerViewController: AVPlayerViewController) {
+            presentation.pictureInPicture = false
+            // The user left the watch screen while PiP was on: closing PiP ends playback.
+            if !presentation.screenVisible { player.pause() }
+        }
+
+        func playerViewController(
+            _ playerViewController: AVPlayerViewController,
+            restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void
+        ) {
+            completionHandler(true)
+        }
     }
 }
 
@@ -87,6 +146,7 @@ struct WatchScreen: View {
     }
 
     @StateObject private var controller = PlayerController()
+    @State private var presentation = PlayerPresentation()
     @State private var currentId: Int?
     @State private var detail: VideoDetail?
     @State private var related: [VideoCard] = []
@@ -104,7 +164,7 @@ struct WatchScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack {
                     Color.black
-                    PlayerView(player: controller.player)
+                    PlayerView(player: controller.player, presentation: presentation)
                     if detail == nil { ProgressView() }
                     endOverlay
                 }
@@ -115,7 +175,7 @@ struct WatchScreen: View {
                 if !related.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         if let name = detail?.categories.first(where: { $0.id == listCategory })?.name {
-                            Text("Cùng danh mục: \(name)").font(.headline)
+                            Text(L("watch.sameCategory", ["name": name])).font(.headline)
                         }
                         ForEach(related.filter { $0.id != activeId }) { video in
                             Button {
@@ -134,10 +194,14 @@ struct WatchScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: activeId) { await load() }
         .onAppear {
+            presentation.screenVisible = true
             controller.onTick = { seconds in save(seconds, completed: false) }
             controller.onEnded = { Task { await videoEnded() } }
         }
         .onDisappear {
+            // Full screen and Picture in Picture cover this screen but playback must go on.
+            if presentation.isPlayingElsewhere { return }
+            presentation.screenVisible = false
             countdownTask?.cancel()
             save(controller.currentSeconds, completed: false)
             controller.stop()
@@ -159,7 +223,7 @@ struct WatchScreen: View {
                     get: { session.me?.autoplayNext ?? false },
                     set: { value in Task { await session.setAutoplay(value) } }
                 )) {
-                    Text("Tự phát kế tiếp").font(.subheadline)
+                    Text(L("watch.autoplay")).font(.subheadline)
                 }
                 .fixedSize()
                 .tint(Theme.accent)
@@ -181,7 +245,7 @@ struct WatchScreen: View {
             if let text = video.description, !text.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(text).font(.footnote).lineLimit(showDescription ? nil : 3)
-                    Button(showDescription ? "Thu gọn" : "Xem thêm") { showDescription.toggle() }
+                    Button(showDescription ? L("common.collapse") : L("common.seeMore")) { showDescription.toggle() }
                         .font(.footnote.bold())
                         .foregroundColor(.white)
                 }
@@ -203,10 +267,10 @@ struct WatchScreen: View {
             ZStack {
                 Color.black.opacity(0.92)
                 VStack(spacing: 12) {
-                    Text("Video tiếp theo sau \(secondsLeft) giây").font(.footnote).foregroundColor(Theme.muted)
+                    Text(L("watch.nextIn", ["n": secondsLeft])).font(.footnote).foregroundColor(Theme.muted)
                     Text(next.title).font(.headline).multilineTextAlignment(.center).lineLimit(2).padding(.horizontal)
                     HStack(spacing: 12) {
-                        Button("Hủy") {
+                        Button(L("common.cancel")) {
                             countdownTask?.cancel()
                             endState = .ended(next)
                         }
@@ -215,7 +279,7 @@ struct WatchScreen: View {
                             countdownTask?.cancel()
                             switchTo(next.id)
                         } label: {
-                            Label("Phát ngay", systemImage: "play.fill")
+                            Label(L("watch.playNow"), systemImage: "play.fill")
                         }
                         .buttonStyle(PillButtonStyle(filled: true))
                     }
@@ -230,20 +294,20 @@ struct WatchScreen: View {
                             switchTo(next.id)
                         } label: {
                             VStack(spacing: 4) {
-                                Text("TIẾP THEO").font(.caption2.bold()).foregroundColor(Theme.muted)
+                                Text(L("watch.upNext")).font(.caption2.bold()).foregroundColor(Theme.muted)
                                 Text(next.title).font(.headline).multilineTextAlignment(.center).lineLimit(2)
                             }
                             .padding(.horizontal)
                         }
                         .buttonStyle(.plain)
                     } else {
-                        Text("Đã xem hết danh sách này.").foregroundColor(Theme.muted)
+                        Text(L("watch.endOfList")).foregroundColor(Theme.muted)
                     }
                     Button {
                         endState = .playing
                         controller.replay()
                     } label: {
-                        Label("Xem lại", systemImage: "arrow.counterclockwise")
+                        Label(L("watch.replay"), systemImage: "arrow.counterclockwise")
                     }
                     .buttonStyle(PillButtonStyle(filled: false))
                 }

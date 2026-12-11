@@ -4,9 +4,14 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import AppSetting
-from app.models.settings import DEFAULT_QUALITY, MIN_FREE_GB
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from app.models.settings import DEFAULT_QUALITY, LANGUAGE, MIN_FREE_GB, TIMEZONE
 
 ALLOWED_QUALITIES = (360, 480, 720, 1080)
+ALLOWED_LANGUAGES = ("vi", "en")
+DEFAULT_LANGUAGE = "vi"
+DEFAULT_TIMEZONE = "Asia/Ho_Chi_Minh"
 
 
 def get_value(session: Session, key: str) -> str | None:
@@ -36,3 +41,25 @@ def default_quality(session: Session) -> int:
 
 def min_free_gb(session: Session) -> int:
     return get_int(session, MIN_FREE_GB, get_settings().min_free_gb)
+
+
+def language(session: Session) -> str:
+    value = get_value(session, LANGUAGE)
+    return value if value in ALLOWED_LANGUAGES else DEFAULT_LANGUAGE
+
+
+def is_valid_timezone(name: str) -> bool:
+    try:
+        ZoneInfo(name)
+        return True
+    except (ZoneInfoNotFoundError, ValueError):
+        return False
+
+
+def timezone_name(session: Session) -> str:
+    value = get_value(session, TIMEZONE)
+    return value if value and is_valid_timezone(value) else DEFAULT_TIMEZONE
+
+
+def timezone(session: Session) -> ZoneInfo:
+    return ZoneInfo(timezone_name(session))

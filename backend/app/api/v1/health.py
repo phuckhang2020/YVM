@@ -6,7 +6,10 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app import __version__
+from app.api.deps import DbSession
 from app.db import current_revision
+from app.schemas import PublicConfig
+from app.services import app_settings
 
 
 class DatabaseHealth(BaseModel):
@@ -74,4 +77,13 @@ def health() -> HealthResponse:
         yt_dlp_version=_yt_dlp_version(),
         database=db,
         tools=tools_health(),
+    )
+
+
+@router.get("/config", response_model=PublicConfig, summary="Language and time zone for all clients (no login)")
+def public_config(session: DbSession) -> PublicConfig:
+    return PublicConfig(
+        language=app_settings.language(session),
+        timezone=app_settings.timezone_name(session),
+        app_version=__version__,
     )

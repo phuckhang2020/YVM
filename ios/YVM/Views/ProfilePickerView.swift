@@ -21,7 +21,7 @@ struct ProfilePickerView: View {
                 Spacer()
                 AdminButton(showAdmin: $showAdmin)
                 Menu {
-                    Button("Đổi máy chủ", action: session.changeServer)
+                    Button(L("server.settings"), action: session.editServers)
                 } label: {
                     Image(systemName: "ellipsis.circle").font(.title3).padding(.leading, 8)
                 }
@@ -31,17 +31,17 @@ struct ProfilePickerView: View {
 
             ScrollView {
                 VStack(spacing: 32) {
-                    Text("Ai đang xem?").font(.largeTitle.bold()).padding(.top, 48)
+                    Text(L("picker.title")).font(.largeTitle.bold()).padding(.top, 48)
                     if loading {
                         ProgressView().padding(.top, 40)
                     } else if let loadError {
                         VStack(spacing: 12) {
                             Text(loadError).multilineTextAlignment(.center).foregroundColor(Theme.muted)
-                            Button("Thử lại") { Task { await load() } }
+                            Button(L("common.retry")) { Task { await load() } }
                         }
                         .padding(.horizontal, 32)
                     } else if profiles.isEmpty {
-                        Text("Chưa có hồ sơ nào. Bấm \"Quản trị\" để tạo hồ sơ cho từng thành viên.")
+                        Text(L("picker.empty"))
                             .multilineTextAlignment(.center)
                             .foregroundColor(Theme.muted)
                             .padding(.horizontal, 32)
@@ -72,7 +72,7 @@ struct ProfilePickerView: View {
             }
             .refreshable { await load() }
         }
-        .task { await load() }
+        .task(id: session.serverGeneration) { await load() }
         .sheet(item: $pinFor) { profile in
             PinPadSheet(profile: profile, busy: busy, error: pinError) { pin in
                 Task { await signIn(profile, pin: pin) }
@@ -126,7 +126,7 @@ struct AdminButton: View {
         Button {
             showAdmin = true
         } label: {
-            Label("Quản trị", systemImage: "checkmark.shield")
+            Label(L("common.admin"), systemImage: "checkmark.shield")
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
@@ -143,7 +143,7 @@ struct AdminSheet: View {
         if let url = session.serverURL.flatMap({ URL(string: $0.absoluteString + "/admin") }) {
             SafariView(url: url).ignoresSafeArea()
         } else {
-            Text("Chưa có máy chủ.")
+            Text(L("admin.noServer"))
         }
     }
 }

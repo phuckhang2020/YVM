@@ -1186,8 +1186,43 @@
         "title": "ProgressOut",
         "type": "object"
       },
+      "PublicConfig": {
+        "description": "Read without login: what every client needs before the user picks a profile.",
+        "properties": {
+          "app_version": {
+            "title": "App Version",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "timezone",
+          "app_version"
+        ],
+        "title": "PublicConfig",
+        "type": "object"
+      },
       "SettingsOut": {
         "properties": {
+          "allowed_languages": {
+            "default": [
+              "vi",
+              "en"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Languages",
+            "type": "array"
+          },
           "allowed_qualities": {
             "items": {
               "type": "integer"
@@ -1199,9 +1234,19 @@
             "title": "Default Quality",
             "type": "integer"
           },
+          "language": {
+            "default": "vi",
+            "title": "Language",
+            "type": "string"
+          },
           "min_free_gb": {
             "title": "Min Free Gb",
             "type": "integer"
+          },
+          "timezone": {
+            "default": "Asia/Ho_Chi_Minh",
+            "title": "Timezone",
+            "type": "string"
           }
         },
         "required": [
@@ -1225,6 +1270,18 @@
             ],
             "title": "Default Quality"
           },
+          "language": {
+            "anyOf": [
+              {
+                "pattern": "^(vi|en)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
           "min_free_gb": {
             "anyOf": [
               {
@@ -1237,6 +1294,19 @@
               }
             ],
             "title": "Min Free Gb"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "IANA name, e.g. Asia/Ho_Chi_Minh",
+            "title": "Timezone"
           }
         },
         "title": "SettingsPatch",
@@ -2772,6 +2842,27 @@
         "summary": "Login Profile",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/config": {
+      "get": {
+        "operationId": "public_config_api_v1_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Language and time zone for all clients (no login)",
+        "tags": [
+          "system"
         ]
       }
     },

@@ -86,7 +86,7 @@ struct VideoRowView: View {
                         NavigationLink {
                             CategoryScreen(category: category)
                         } label: {
-                            Text("Xem tất cả").font(.subheadline.weight(.medium)).foregroundColor(Theme.muted)
+                            Text(L("common.seeAll")).font(.subheadline.weight(.medium)).foregroundColor(Theme.muted)
                         }
                     }
                 }

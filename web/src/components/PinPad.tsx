@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BackspaceIcon } from "./Icons";
+import { useI18n } from "../i18n";
 
 /** Big-button number pad that kids can use. Submits automatically at maxLength,
  *  or with the OK button for shorter PINs (4-6 digits). */
@@ -16,6 +17,7 @@ export function PinPad({
   maxLength?: number;
   minLength?: number;
 }) {
+  const { t } = useI18n();
   const [pin, setPin] = useState("");
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function PinPad({
 
   return (
     <div>
-      <div className="mb-2 flex justify-center gap-3" aria-label={`Đã nhập ${pin.length} số`}>
+      <div className="mb-2 flex justify-center gap-3" aria-label={t("pin.entered", { n: pin.length })}>
         {Array.from({ length: maxLength }).map((_, i) => (
           <span
             key={i}
@@ -60,11 +62,11 @@ export function PinPad({
             {d}
           </Key>
         ))}
-        <Key onClick={() => setPin((p) => p.slice(0, -1))} label="Xóa">
+        <Key onClick={() => setPin((p) => p.slice(0, -1))} label={t("pin.delete")}>
           <BackspaceIcon />
         </Key>
         <Key onClick={() => press("0")}>0</Key>
-        <Key onClick={() => onSubmit(pin)} disabled={pin.length < minLength || busy} accent label="Xong">
+        <Key onClick={() => onSubmit(pin)} disabled={pin.length < minLength || busy} accent label={t("pin.done")}>
           OK
         </Key>
       </div>

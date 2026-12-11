@@ -267,6 +267,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Language and time zone for all clients (no login) */
+        get: operations["public_config_api_v1_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -866,21 +883,58 @@ export interface components {
             /** Video Id */
             video_id: number;
         };
+        /**
+         * PublicConfig
+         * @description Read without login: what every client needs before the user picks a profile.
+         */
+        PublicConfig: {
+            /** App Version */
+            app_version: string;
+            /** Language */
+            language: string;
+            /** Timezone */
+            timezone: string;
+        };
         /** SettingsOut */
         SettingsOut: {
+            /**
+             * Allowed Languages
+             * @default [
+             *       "vi",
+             *       "en"
+             *     ]
+             */
+            allowed_languages: string[];
             /** Allowed Qualities */
             allowed_qualities: number[];
             /** Default Quality */
             default_quality: number;
+            /**
+             * Language
+             * @default vi
+             */
+            language: string;
             /** Min Free Gb */
             min_free_gb: number;
+            /**
+             * Timezone
+             * @default Asia/Ho_Chi_Minh
+             */
+            timezone: string;
         };
         /** SettingsPatch */
         SettingsPatch: {
             /** Default Quality */
             default_quality?: number | null;
+            /** Language */
+            language?: string | null;
             /** Min Free Gb */
             min_free_gb?: number | null;
+            /**
+             * Timezone
+             * @description IANA name, e.g. Asia/Ho_Chi_Minh
+             */
+            timezone?: string | null;
         };
         /** SystemOut */
         SystemOut: {
@@ -1726,6 +1780,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_config_api_v1_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicConfig"];
                 };
             };
         };

@@ -4,10 +4,12 @@ import { adminApi, errorMessage, unwrap, type Job } from "../../api/client";
 import { ErrorBox, Spinner } from "../../components/ui";
 import { JobBadge } from "./Dashboard";
 import { Button, Card, PageTitle, useToast } from "./kit";
+import { locale, useI18n } from "../../i18n";
 
 type Filter = "all" | "active" | "failed";
 
 export default function Downloads() {
+  const { t } = useI18n();
   const toast = useToast();
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [error, setError] = useState<unknown>();
@@ -33,7 +35,7 @@ export default function Downloads() {
     try {
       if (kind === "retry") {
         unwrap(await adminApi.POST("/api/v1/admin/downloads/{job_id}/retry", { params: { path: { job_id: job.id } } }));
-        toast("Đã đưa lại vào hàng đợi");
+        toast(t("dl.requeued"));
       } else {
         const r = await adminApi.DELETE("/api/v1/admin/downloads/{job_id}", { params: { path: { job_id: job.id } } });
         if (!r.response.ok) unwrap(r);
@@ -67,20 +69,20 @@ export default function Downloads() {
   return (
     <>
       <PageTitle
-        title="Hàng đợi tải"
+        title={t("admin.downloads")}
         action={
           <Link to="/admin/add">
-            <Button variant="primary">+ Thêm</Button>
+            <Button variant="primary">{t("dl.add")}</Button>
           </Link>
         }
       />
       <div className="mb-4 flex flex-wrap gap-2">
-        {chip("all", "Tất cả")}
-        {chip("active", "Đang tải")}
-        {chip("failed", "Lỗi")}
+        {chip("all", t("dl.all"))}
+        {chip("active", t("dl.active"))}
+        {chip("failed", t("dl.failed"))}
       </div>
       {shown.length === 0 ? (
-        <Card className="text-center text-sm text-muted">Không có mục nào.</Card>
+        <Card className="text-center text-sm text-muted">{t("dl.empty")}</Card>
       ) : (
         <ul className="space-y-2">
           {shown.map((j) => (
@@ -92,7 +94,7 @@ export default function Downloads() {
                       {j.title ?? j.youtube_id ?? j.url}
                     </a>
                     <p className="mt-0.5 text-xs text-muted">
-                      {new Date(j.created_at).toLocaleString("vi-VN")}
+                      {new Date(j.created_at).toLocaleString(locale())}
                       {j.requested_quality ? ` · ${j.requested_quality}p` : ""}
                     </p>
                   </div>
@@ -108,16 +110,16 @@ export default function Downloads() {
                   <div className="mt-3 flex gap-2">
                     {j.status === "failed" && (
                       <Button className="!py-1.5" onClick={() => act(j, "retry")}>
-                        Thử lại
+                        {t("dl.retry")}
                       </Button>
                     )}
                     {j.status === "done" && j.video_id && (
                       <Link to={`/admin/library?video=${j.video_id}`}>
-                        <Button className="!py-1.5">Xem trong thư viện</Button>
+                        <Button className="!py-1.5">{t("dl.openInLibrary")}</Button>
                       </Link>
                     )}
                     <Button variant="ghost" className="!py-1.5" onClick={() => act(j, "delete")}>
-                      {j.status === "queued" ? "Hủy" : "Xóa khỏi danh sách"}
+                      {j.status === "queued" ? t("dl.cancel") : t("dl.remove")}
                     </Button>
                   </div>
                 )}

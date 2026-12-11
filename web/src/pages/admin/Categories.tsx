@@ -3,8 +3,10 @@ import { adminApi, errorMessage, unwrap, type Category } from "../../api/client"
 import { Modal, Spinner } from "../../components/ui";
 import { useAsync } from "../../lib/useAsync";
 import { Button, CATEGORY_COLORS, Card, ConfirmDialog, Field, PageTitle, inputClass, useToast } from "./kit";
+import { useI18n } from "../../i18n";
 
 export default function Categories() {
+  const { t } = useI18n();
   const toast = useToast();
   const data = useAsync(async () => unwrap(await adminApi.GET("/api/v1/admin/categories")), []);
   const [list, setList] = useState<Category[]>([]);
@@ -45,7 +47,7 @@ export default function Categories() {
       const r = await adminApi.DELETE("/api/v1/admin/categories/{category_id}", { params: { path: { category_id: deleting.id } } });
       if (!r.response.ok) unwrap(r);
       setList((l) => l.filter((c) => c.id !== deleting.id));
-      toast("Đã xóa danh mục");
+      toast(t("cat.deleted"));
     } catch (err) {
       toast(errorMessage(err), "error");
     } finally {
@@ -55,24 +57,24 @@ export default function Categories() {
 
   return (
     <>
-      <PageTitle title="Danh mục" action={<Button variant="primary" onClick={() => setEditing("new")}>+ Danh mục</Button>} />
+      <PageTitle title={t("admin.categories")} action={<Button variant="primary" onClick={() => setEditing("new")}>{t("cat.add")}</Button>} />
       <p className="mb-4 text-sm text-muted">
-        Thứ tự ở đây là thứ tự các hàng trên trang chủ. Hồ sơ của con chỉ thấy danh mục được gán trong mục Hồ sơ.
+        {t("cat.intro")}
       </p>
       {data.loading && !data.data ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <Card className="text-center text-sm text-muted">Chưa có danh mục. Bấm “+ Danh mục” để tạo.</Card>
+        <Card className="text-center text-sm text-muted">{t("cat.empty")}</Card>
       ) : (
         <ul className="space-y-2">
           {list.map((c, i) => (
             <li key={c.id}>
               <Card className="flex items-center gap-3 !p-3">
                 <div className="flex flex-col">
-                  <button onClick={() => move(i, -1)} disabled={i === 0} className="px-2 text-muted hover:text-fg disabled:opacity-20" aria-label="Lên">
+                  <button onClick={() => move(i, -1)} disabled={i === 0} className="px-2 text-muted hover:text-fg disabled:opacity-20" aria-label={t("cat.up")}>
                     ▲
                   </button>
-                  <button onClick={() => move(i, 1)} disabled={i === list.length - 1} className="px-2 text-muted hover:text-fg disabled:opacity-20" aria-label="Xuống">
+                  <button onClick={() => move(i, 1)} disabled={i === list.length - 1} className="px-2 text-muted hover:text-fg disabled:opacity-20" aria-label={t("cat.down")}>
                     ▼
                   </button>
                 </div>
@@ -82,10 +84,10 @@ export default function Categories() {
                   <p className="text-xs text-muted">{c.video_count} video</p>
                 </div>
                 <Button className="!px-3 !py-1.5" onClick={() => setEditing(c)}>
-                  Sửa
+                  {t("common.edit")}
                 </Button>
                 <Button className="!px-3 !py-1.5" variant="ghost" onClick={() => setDeleting(c)}>
-                  Xóa
+                  {t("common.delete")}
                 </Button>
               </Card>
             </li>
@@ -100,19 +102,14 @@ export default function Categories() {
         onSaved={(c, isNew) => {
           setList((l) => (isNew ? [...l, c] : l.map((x) => (x.id === c.id ? c : x))));
           setEditing(null);
-          toast(isNew ? "Đã tạo danh mục" : "Đã lưu");
+          toast(isNew ? t("cat.created") : t("common.saved"));
         }}
       />
       <ConfirmDialog
         open={!!deleting}
-        title="Xóa danh mục?"
-        message={
-          <>
-            Danh mục “{deleting?.name}” sẽ bị xóa. {deleting?.video_count ?? 0} video trong đó vẫn còn trong thư viện, chỉ mất danh mục
-            này; video không còn danh mục nào thì chỉ hồ sơ “Xem tất cả” mới thấy.
-          </>
-        }
-        confirmLabel="Xóa"
+        title={t("cat.deleteTitle")}
+        message={t("cat.deleteMessage", { name: deleting?.name ?? "", n: deleting?.video_count ?? 0 })}
+        confirmLabel={t("common.delete")}
         onConfirm={confirmDelete}
         onClose={() => setDeleting(null)}
       />
@@ -131,6 +128,7 @@ function CategoryForm({
   onClose: () => void;
   onSaved: (c: Category, isNew: boolean) => void;
 }) {
+  const { t } = useI18n();
   const isNew = target === "new";
   const [name, setName] = useState("");
   const [color, setColor] = useState(CATEGORY_COLORS[0]);
@@ -166,19 +164,19 @@ function CategoryForm({
   };
 
   return (
-    <Modal open={!!target} onClose={onClose} title={isNew ? "Danh mục mới" : "Sửa danh mục"}>
+    <Modal open={!!target} onClose={onClose} title={isNew ? t("cat.new") : t("cat.edit")}>
       <form onSubmit={save}>
-        <Field label="Tên">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ví dụ: Hoạt hình" className={inputClass} autoFocus required />
+        <Field label={t("common.name")}>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("cat.namePlaceholder")} className={inputClass} autoFocus required />
         </Field>
-        <Field label="Màu" group>
+        <Field label={t("common.color")} group>
           <div className="flex flex-wrap gap-2">
             {CATEGORY_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setColor(c)}
-                aria-label={`Màu ${c}`}
+                aria-label={t("cat.colorLabel", { c })}
                 aria-pressed={color === c}
                 className={`h-9 w-9 rounded-full ring-offset-2 ring-offset-surface ${color === c ? "ring-2 ring-fg" : ""}`}
                 style={{ background: c }}
@@ -188,7 +186,7 @@ function CategoryForm({
         </Field>
         {error && <p className="mb-3 text-sm text-[#ff8589]">{error}</p>}
         <Button type="submit" variant="primary" className="w-full" disabled={busy || !name.trim()}>
-          {isNew ? "Tạo" : "Lưu"}
+          {isNew ? t("common.create") : t("common.save")}
         </Button>
       </form>
     </Modal>

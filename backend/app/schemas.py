@@ -271,13 +271,26 @@ class SettingsOut(BaseModel):
     default_quality: int
     min_free_gb: int
     allowed_qualities: list[int]
+    language: str = "vi"
+    allowed_languages: list[str] = ["vi", "en"]
+    timezone: str = "Asia/Ho_Chi_Minh"
 
 
 class SettingsPatch(BaseModel):
     default_quality: int | None = None
     min_free_gb: int | None = Field(default=None, ge=1, le=10000)
+    language: str | None = Field(default=None, pattern="^(vi|en)$")
+    timezone: str | None = Field(default=None, max_length=64, description="IANA name, e.g. Asia/Ho_Chi_Minh")
 
     _q = field_validator("default_quality")(_check_quality)
+
+
+class PublicConfig(BaseModel):
+    """Read without login: what every client needs before the user picks a profile."""
+
+    language: str
+    timezone: str
+    app_version: str
 
 
 class PasswordChange(BaseModel):

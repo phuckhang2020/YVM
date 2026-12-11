@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { errorMessage } from "../api/client";
 import { avatarColor } from "../lib/format";
 import { CloseIcon } from "./Icons";
+import { useI18n } from "../i18n";
 
 export function Avatar({ id, name, avatar, size = 40 }: { id: number; name: string; avatar?: string | null; size?: number }) {
   const isEmoji = !!avatar && [...avatar].length <= 2;
@@ -18,20 +19,22 @@ export function Avatar({ id, name, avatar, size = 40 }: { id: number; name: stri
 }
 
 export function Spinner({ className = "" }: { className?: string }) {
+  const { t } = useI18n();
   return (
-    <div className={`flex justify-center py-10 ${className}`} role="status" aria-label="Đang tải">
+    <div className={`flex justify-center py-10 ${className}`} role="status" aria-label={t("common.loading")}>
       <span className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-fg" />
     </div>
   );
 }
 
 export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { t } = useI18n();
   return (
     <div className="mx-auto my-10 max-w-md rounded-xl bg-surface p-6 text-center">
       <p className="text-fg">{errorMessage(error)}</p>
       {onRetry && (
         <button onClick={onRetry} className="mt-4 rounded-full bg-surface-2 px-5 py-2 text-sm font-medium hover:bg-line">
-          Thử lại
+          {t("common.retry")}
         </button>
       )}
     </div>
@@ -48,6 +51,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -68,7 +72,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button onClick={onClose} className="-mr-2 rounded-full p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Đóng">
+          <button onClick={onClose} className="-mr-2 rounded-full p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={t("common.close")}>
             <CloseIcon width={20} height={20} />
           </button>
         </div>
