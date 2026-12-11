@@ -1,10 +1,10 @@
 from datetime import date, datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, Column, Date, DateTime, Enum, ForeignKey, Integer, String, Table, Text
+from sqlalchemy import Boolean, Column, Date, Enum, ForeignKey, Integer, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, utcnow
+from app.models.base import Base, UTCDateTime, utcnow
 
 
 class VideoStatus(StrEnum):
@@ -41,7 +41,7 @@ class Video(Base):
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     # Lowercase title + channel without diacritics, kept in sync by the app (services/text.py)
     search_text: Mapped[str] = mapped_column(Text, default="")
-    added_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    added_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     categories: Mapped[list["Category"]] = relationship(
         secondary=video_categories, back_populates="videos"

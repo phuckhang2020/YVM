@@ -24,7 +24,7 @@ def alembic_config(url: str) -> Config:
 def settings(tmp_path, monkeypatch) -> Settings:
     monkeypatch.setenv("YVM_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("YVM_MEDIA_DIR", str(tmp_path / "media"))
-    monkeypatch.setenv("YVM_SECRET_KEY", "test-secret")
+    monkeypatch.setenv("YVM_SECRET_KEY", "test-secret-key-that-is-long-enough-for-hs256")
     monkeypatch.setenv("YVM_ADMIN_PASSWORD_INITIAL", "parent-pass")
     get_settings.cache_clear()
     s = get_settings()
@@ -53,3 +53,12 @@ def client(migrated_db):
 
     with TestClient(create_app()) as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _reset_login_throttle():
+    from app.services.security import login_throttle
+
+    login_throttle.reset()
+    yield
+    login_throttle.reset()

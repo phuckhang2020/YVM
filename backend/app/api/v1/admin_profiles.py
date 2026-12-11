@@ -1,0 +1,65 @@
+from fastapi import APIRouter, HTTPException, Response, status
+from sqlalchemy import select
+
+from app.api.deps import AdminDep, DbSession
+from app.api.v1.admin_downloads import check_category_ids
+from app.api.v1.serializers import admin_profile
+from app.models import Category, Profile
+from app.schemas import AdminProfile, ProfileIn, ProfilePatch
+from app.services.security import hash_secret
+
+router = APIRouter(prefix="/admin/profiles", tags=["admin: profiles"])
+
+
+def _profile(session, profile_id: int) -> Profile:
+    p = session.get(Profile, profile_id)
+    if p is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="profile_not_found")
+    return p
+
+
+def _categories(session, ids: list[int]) -> list[Category]:
+    ids = check_category_ids(session, ids)
+    return list(session.scalars(select(Category).where(Category.id.in_(ids)))) if ids else []
+
+
+@router.get("", response_model=list[AdminProfile])
+def list_profiles(_: AdminDep, session: DbSession):
+    return [admin_profile(p) for p in session.scalars(select(Profile).order_by(Profile.created_at, Profile.id))]
+
+
+@router.post("", response_model=AdminProfile, status_code=status.HTTP_201_CREATED)
+def create_profile(body: ProfileIn, _: AdminDep, session: DbSession):
+    p = Profile(
+        name=body.name,
+        avatar=body.avatar,
+        pin_hash=hash_secret(body.pin) if body.pin else None,
+        categories=_categories(session, body.category_ids),
+    )
+    session.add(p)
+    session.commit()
+    return admin_profile(p)
+
+
+@router.patch("/{profile_id}", response_model=AdminProfile)
+def update_profile(profile_id: int, body: ProfilePatch, _: AdminDep, session: DbSession):
+    p = _profile(session, profile_id)
+    if body.name is not None:
+        p.name = body.name
+    if "avatar" in body.model_fields_set:
+        p.avatar = body.avatar
+    if body.clear_pin:
+        p.pin_hash = None
+    elif body.pin is not None:
+        p.pin_hash = hash_secret(body.pin)
+    if body.category_ids is not None:
+        p.categories = _categories(session, body.category_ids)
+    session.commit()
+    return admin_profile(p)
+
+
+@router.delete("/{profile_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_profile(profile_id: int, _: AdminDep, session: DbSession):
+    session.delete(_profile(session, profile_id))
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

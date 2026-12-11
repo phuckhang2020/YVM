@@ -5,6 +5,7 @@ và các con chỉ xem được những video đã duyệt (qua trình duyệt h
 
 - Kế hoạch: [docs/PLAN.md](docs/PLAN.md)
 - Quyết định kỹ thuật đã chốt: [docs/DECISIONS.md](docs/DECISIONS.md)
+- API: [docs/API.md](docs/API.md) (hợp đồng: [docs/openapi.json](docs/openapi.json))
 
 ## Cấu trúc
 
@@ -48,3 +49,8 @@ python -m app.worker
 ```
 
 Nếu YouTube đòi đăng nhập, xuất cookies của trình duyệt thành `cookies.txt` và đặt vào thư mục `YVM_DATA_DIR`.
+
+## Khi sửa API
+
+Sau khi đổi endpoint hoặc schema, chạy `python -m app.export_openapi` (trong `backend/`) và commit `docs/openapi.json`.
+Test `test_openapi.py` sẽ báo đỏ nếu quên.

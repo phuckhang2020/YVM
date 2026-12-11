@@ -10,7 +10,7 @@ Quy tắc: mỗi phase một nhánh `phase-N-ten`, đạt hết "Xong khi" mới
 | 0 | Khung repo, CI | `phase-0-skeleton` | Xong |
 | 1 | Backend: config, DB, models, migration, `/health`, khởi tạo admin | `phase-1-backend-core` | Xong |
 | 2 | Luồng tải video (preview, worker, yt-dlp) | `phase-2-downloader` | Xong |
-| 3 | API thư viện, phát video, xác thực | `phase-3-api` | Chưa |
+| 3 | API thư viện, phát video, xác thực | `phase-3-api` | Xong |
 | 4 | Web cho con | `phase-4-web-kid` | Chưa |
 | 5 | Web quản trị + Cài đặt | `phase-5-web-admin` | Chưa |
 | 6 | Docker trên PC Windows | `phase-6-docker` | Chưa |
@@ -21,3 +21,5 @@ Quy tắc: mỗi phase một nhánh `phase-N-ten`, đạt hết "Xong khi" mới
 
 - **Phase 0:** repo có đủ khung thư mục, CI chạy xanh.
 - **Phase 1:** `uvicorn` chạy được, `/api/v1/health` trả 200, `alembic upgrade head` trên DB trống không lỗi, test xanh.
+- **Phase 2:** preview video và playlist; tải MP4 H.264/AAC qua worker; job bị ngắt được chạy lại; dừng khi ổ đầy. Kiểm tra tải thật trên PC (YouTube bị chặn trong môi trường CI).
+- **Phase 3:** toàn bộ test xanh; con không thấy video ngoài danh mục được gán; token hồ sơ bị chặn ở `/admin`; `docs/openapi.json` khớp với code.

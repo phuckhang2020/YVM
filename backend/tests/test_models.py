@@ -62,3 +62,12 @@ def test_deleting_video_cascades(migrated_db):
         assert s.scalars(select(WatchProgress)).all() == []
         assert s.get(Category, cat.id) is not None  # category stays
         assert s.get(DownloadJob, job.id).video_id is None  # job history stays
+
+
+def test_datetimes_come_back_as_utc(migrated_db):
+    with Session(migrated_db) as s:
+        s.add(_video("tz"))
+        s.commit()
+    with Session(migrated_db) as s:
+        v = s.scalar(select(Video).where(Video.youtube_id == "tz"))
+        assert v.added_at.tzinfo is not None and v.added_at.utcoffset().total_seconds() == 0

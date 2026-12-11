@@ -1,0 +1,37 @@
+"""Video and thumbnail files. Authenticated by the short-lived media token (?t=).
+
+FileResponse answers HTTP Range requests with 206, so <video> and AVPlayer can seek.
+"""
+
+from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import FileResponse
+
+from app.api.deps import DbSession, MediaDep
+from app.models import Video
+from app.services.library import get_visible_video, thumb_file, video_file
+from app.services.security import Principal
+
+router = APIRouter(prefix="/media", tags=["media"])
+
+
+def _video_for(session, principal: Principal, video_id: int) -> Video:
+    video = session.get(Video, video_id) if principal.is_admin else get_visible_video(session, principal.profile_id, video_id)
+    if video is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="video_not_found")
+    return video
+
+
+@router.get("/{video_id}/video", response_class=FileResponse)
+def stream_video(video_id: int, principal: MediaDep, session: DbSession):
+    path = video_file(_video_for(session, principal, video_id))
+    if not path.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="file_missing")
+    return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/{video_id}/thumb", response_class=FileResponse)
+def thumbnail(video_id: int, principal: MediaDep, session: DbSession):
+    path = thumb_file(_video_for(session, principal, video_id))
+    if not path.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="file_missing")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})

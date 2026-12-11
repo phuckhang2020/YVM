@@ -21,7 +21,8 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 | Triển khai | Docker Compose trên PC Windows | Giống Immich đang chạy |
 | JS runtime cho yt-dlp | Deno trong Docker image | yt-dlp từ 2025.11 cần JS runtime để tải YouTube ổn định |
 | Khóa chính | Số nguyên tự tăng cho mọi bảng; `youtube_id` là khóa duy nhất của video | Đơn giản, URL ngắn |
-| Thời gian | Lưu UTC | Không lệch múi giờ giữa server và app |
+| Thời gian | Lưu UTC, API luôn trả về có `Z` | Không lệch múi giờ giữa server và app |
+| Token | Admin 7 ngày (đổi mật khẩu là thu hồi), hồ sơ 90 ngày, media 12 giờ; khóa 5 lần sai / 5 phút | Con không phải đăng nhập lại thường xuyên |
 
 ## Thiết lập của gia đình
 

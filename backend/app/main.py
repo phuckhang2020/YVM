@@ -14,8 +14,8 @@ log = logging.getLogger("yvm")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
-    if settings.secret_key == DEFAULT_SECRET:
-        log.warning("YVM_SECRET_KEY is still the default. Set a long random value in .env.")
+    if settings.secret_key == DEFAULT_SECRET or len(settings.secret_key) < 32:
+        log.warning("YVM_SECRET_KEY is the default or shorter than 32 characters. Set a long random value in .env.")
     run_bootstrap(settings)
     yield
 
