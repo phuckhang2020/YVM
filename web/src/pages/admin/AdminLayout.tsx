@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { AUTH_EXPIRED_EVENT, tokens } from "../../api/client";
+import { AdminLoginDialog } from "../../components/AdminButton";
+import { BackIcon, ShieldIcon } from "../../components/Icons";
+import { ToastProvider } from "./kit";
+
+const NAV = [
+  { to: "/admin", label: "Tổng quan", end: true },
+  { to: "/admin/add", label: "Thêm video" },
+  { to: "/admin/downloads", label: "Hàng đợi tải" },
+  { to: "/admin/library", label: "Thư viện" },
+  { to: "/admin/categories", label: "Danh mục" },
+  { to: "/admin/profiles", label: "Hồ sơ" },
+  { to: "/admin/settings", label: "Cài đặt" },
+];
+
+export default function AdminLayout() {
+  const navigate = useNavigate();
+  const [signedIn, setSignedIn] = useState(!!tokens.admin());
+  const { pathname } = useLocation();
+  const mobileNav = useRef<HTMLElement>(null);
+
+  // Keep the current tab visible in the scrolling tab bar on phones.
+  useEffect(() => {
+    mobileNav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [pathname, signedIn]);
+
+  useEffect(() => {
+    const onExpired = (e: Event) => (e as CustomEvent).detail === "admin" && setSignedIn(false);
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+  }, []);
+
+  const signOut = () => {
+    tokens.setAdmin(null);
+    navigate("/");
+  };
+
+  const tab = ({ isActive }: { isActive: boolean }) =>
+    `shrink-0 rounded-lg px-3 py-2 text-sm font-medium lg:w-full ${isActive ? "bg-surface-2 text-fg" : "text-muted hover:bg-surface hover:text-fg"}`;
+
+  return (
+    <ToastProvider>
+      <div className="min-h-dvh">
+        <header className="safe-top sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
+          <div className="flex h-14 items-center justify-between px-4 sm:px-6">
+            <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
+              <BackIcon width={20} height={20} />
+              <span className="hidden sm:inline">Về trang xem video</span>
+              <span className="sm:hidden">Xem video</span>
+            </Link>
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <ShieldIcon width={20} height={20} /> Quản trị
+            </span>
+            {signedIn ? (
+              <button onClick={signOut} className="text-sm font-medium text-muted hover:text-fg">
+                Thoát
+              </button>
+            ) : (
+              <span className="w-10" />
+            )}
+          </div>
+          {signedIn && (
+            <nav ref={mobileNav} className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Mục quản trị">
+              {NAV.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.end} className={tab}>
+                  {n.label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
+        </header>
+        {signedIn ? (
+          <div className="mx-auto flex max-w-6xl gap-8 px-4 py-6 sm:px-6">
+            <nav className="hidden w-48 shrink-0 flex-col gap-1 lg:flex" aria-label="Mục quản trị">
+              {NAV.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.end} className={tab}>
+                  {n.label}
+                </NavLink>
+              ))}
+            </nav>
+            <main className="min-w-0 flex-1 pb-16">
+              <Outlet />
+            </main>
+          </div>
+        ) : (
+          <AdminLoginDialog open onClose={() => navigate("/")} onSuccess={() => setSignedIn(true)} />
+        )}
+      </div>
+    </ToastProvider>
+  );
+}

@@ -376,3 +376,27 @@ def test_next_video_never_leaves_allowed_categories(client, admin, library):
     assert r.json()["next"]["id"] == vid_a  # B (science only) is never offered to kid1
     vid_b = video_id(client, admin, B)
     assert client.get(f"/api/v1/me/videos/{vid_b}/next", headers=h1).status_code == 404
+
+
+def test_job_title_from_preview_then_from_download(client, admin, migrated_db):
+    r = client.post(
+        "/api/v1/admin/downloads",
+        json={"items": [A], "titles": {A: "Tiêu đề từ xem trước"}},
+        headers=admin,
+    ).json()
+    assert r[0]["title"] == "Tiêu đề từ xem trước"
+    worker.run_once(FakeDownloader(title="Tiêu đề thật"))
+    job = client.get("/api/v1/admin/downloads", headers=admin).json()[0]
+    assert job["title"] == "Tiêu đề thật" and job["status"] == "done"
+
+
+def test_admin_media_links_work_and_expire_with_password(client, admin, library):
+    """Regression: admin media tokens used to miss the password version and were always rejected."""
+    v = client.get("/api/v1/admin/videos", headers=admin).json()["items"][0]
+    assert client.get(v["thumb_url"]).status_code == 200
+    assert client.get(v["stream_url"], headers={"Range": "bytes=0-9"}).status_code == 206
+    # admin may open hidden videos too
+    client.patch(f"/api/v1/admin/videos/{v['id']}", json={"hidden": True}, headers=admin)
+    assert client.get(v["thumb_url"]).status_code == 200
+    client.post("/api/v1/admin/password", json={"current_password": "parent-pass", "new_password": "new-pass-123"}, headers=admin)
+    assert client.get(v["thumb_url"]).status_code == 401

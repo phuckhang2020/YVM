@@ -92,6 +92,7 @@ def process_job(session: Session, job: DownloadJob, downloader: Downloader) -> N
     existing = session.scalar(select(Video).where(Video.youtube_id == youtube_id))
     if existing is not None and (settings.videos_dir / youtube_id / "video.mp4").is_file():
         _assign_categories(session, existing, job.category_ids or [])
+        job.title = existing.title
         job.video_id, job.status, job.progress, job.finished_at = existing.id, JobStatus.DONE, 1.0, utcnow()
         session.commit()
         return
@@ -131,6 +132,7 @@ def process_job(session: Session, job: DownloadJob, downloader: Downloader) -> N
     session.flush()
     _assign_categories(session, video, job.category_ids or [])
 
+    job.title = video.title
     job.video_id, job.status, job.progress, job.finished_at = video.id, JobStatus.DONE, 1.0, utcnow()
     session.commit()
     log.info("Job %s done: %s (%s)", job.id, video.title, youtube_id)

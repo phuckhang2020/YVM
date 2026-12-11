@@ -19,7 +19,7 @@ EXPECTED_TABLES = {
 def test_upgrade_creates_all_tables(migrated_db):
     tables = set(inspect(migrated_db).get_table_names())
     assert EXPECTED_TABLES <= tables
-    assert current_revision(migrated_db) == "0003"
+    assert current_revision(migrated_db) == "0004"
 
 
 def test_sqlite_pragmas(migrated_db):

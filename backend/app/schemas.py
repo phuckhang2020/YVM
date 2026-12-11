@@ -149,6 +149,7 @@ class DownloadsIn(BaseModel):
     items: list[str] = Field(min_length=1, max_length=200, description="YouTube video URLs or 11-char ids")
     category_ids: list[int] = []
     quality: int | None = None
+    titles: dict[str, str] = Field(default_factory=dict, description="Optional youtube_id -> title from preview, shown in the queue")
 
     _q = field_validator("quality")(_check_quality)
 
@@ -157,6 +158,7 @@ class JobOut(_Out):
     id: int
     url: str
     youtube_id: str | None
+    title: str | None
     status: JobStatus
     progress: float
     error: str | None

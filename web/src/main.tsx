@@ -3,7 +3,14 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Spinner } from "./components/ui";
 import "./index.css";
-import Admin from "./pages/Admin";
+import AddVideos from "./pages/admin/AddVideos";
+import AdminLayout from "./pages/admin/AdminLayout";
+import Categories from "./pages/admin/Categories";
+import Dashboard from "./pages/admin/Dashboard";
+import Downloads from "./pages/admin/Downloads";
+import Library from "./pages/admin/Library";
+import Profiles from "./pages/admin/Profiles";
+import Settings from "./pages/admin/Settings";
 import Home from "./pages/Home";
 import { CategoryPage, HistoryPage, SearchPage } from "./pages/Lists";
 import ProfilePicker from "./pages/ProfilePicker";
@@ -21,7 +28,15 @@ function App() {
   return (
     <Routes>
       <Route path="/profiles" element={<ProfilePicker />} />
-      <Route path="/admin/*" element={<Admin />} />
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="add" element={<AddVideos />} />
+        <Route path="downloads" element={<Downloads />} />
+        <Route path="library" element={<Library />} />
+        <Route path="categories" element={<Categories />} />
+        <Route path="profiles" element={<Profiles />} />
+        <Route path="settings" element={<Settings />} />
+      </Route>
       <Route path="/" element={<RequireProfile><Home /></RequireProfile>} />
       <Route path="/c/:id" element={<RequireProfile><CategoryPage /></RequireProfile>} />
       <Route path="/search" element={<RequireProfile><SearchPage /></RequireProfile>} />

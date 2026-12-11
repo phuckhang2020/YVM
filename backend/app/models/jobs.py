@@ -22,6 +22,7 @@ class DownloadJob(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     url: Mapped[str] = mapped_column(String(500))
     youtube_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    title: Mapped[str | None] = mapped_column(String(500))
     status: Mapped[JobStatus] = mapped_column(
         Enum(JobStatus, native_enum=False, length=20, values_callable=lambda e: [m.value for m in e]),
         default=JobStatus.QUEUED,

@@ -65,7 +65,10 @@ def create_downloads(body: DownloadsIn, _: AdminDep, session: DbSession):
             active.category_ids = sorted(set(active.category_ids or []) | set(category_ids))
             jobs.append(active)
             continue
-        job = DownloadJob(url=watch_url(yid), youtube_id=yid, category_ids=category_ids, requested_quality=body.quality)
+        title = (body.titles.get(yid) or "")[:500] or None
+        job = DownloadJob(
+            url=watch_url(yid), youtube_id=yid, title=title, category_ids=category_ids, requested_quality=body.quality
+        )
         session.add(job)
         jobs.append(job)
     session.commit()

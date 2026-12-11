@@ -82,6 +82,8 @@ def create_media_token(principal: Principal) -> str:
     payload = {"typ": "media", "role": principal.role}
     if principal.profile_id is not None:
         payload["pid"] = principal.profile_id
+    if principal.pwv is not None:
+        payload["pwv"] = principal.pwv  # admin: old media links stop working after a password change
     return _encode(payload, MEDIA_TOKEN_TTL)[0]
 
 

@@ -16,6 +16,12 @@ export type Category = Schemas["CategoryWithCount"];
 export type Me = Schemas["MeOut"];
 export type ProfilePublic = Schemas["ProfilePublic"];
 export type SystemInfo = Schemas["SystemOut"];
+export type Job = Schemas["JobOut"];
+export type AdminVideo = Schemas["AdminVideo"];
+export type AdminProfile = Schemas["AdminProfile"];
+export type Preview = Schemas["PreviewOut"];
+export type PreviewItem = Schemas["PreviewItemOut"];
+export type AppSettings = Schemas["SettingsOut"];
 
 const PROFILE_TOKEN = "yvm.profileToken";
 const ADMIN_TOKEN = "yvm.adminToken";
@@ -88,6 +94,14 @@ const MESSAGES: Record<string, string> = {
   invalid_token: "Phiên đăng nhập đã hết hạn.",
   token_revoked: "Phiên đăng nhập đã hết hạn.",
   internal_error: "Máy chủ gặp lỗi. Thử lại sau.",
+  preview_failed: "Không đọc được video từ link này.",
+  invalid_items: "Có link không phải video YouTube.",
+  unknown_categories: "Danh mục không còn tồn tại, tải lại trang.",
+  slug_already_exists: "Đã có danh mục trùng tên.",
+  only_failed_jobs_can_retry: "Chỉ thử lại được video tải lỗi.",
+  job_is_running: "Video đang tải, chưa xóa được.",
+  job_not_found: "Không tìm thấy mục tải này.",
+  category_not_found: "Danh mục không còn tồn tại.",
 };
 
 export class ApiError extends Error {
@@ -118,5 +132,8 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
     const m = (detail as { message?: unknown }).message;
     if (typeof m === "string") message = m;
   }
-  throw new ApiError(result.response.status, code, MESSAGES[code] ?? message ?? `Lỗi ${result.response.status}`);
+  let text = MESSAGES[code] ?? message ?? `Lỗi ${result.response.status}`;
+  if (code === "preview_failed" && message) text = `${text} (${message})`;
+  if (result.response.status === 422 && code === "unknown") text = "Dữ liệu nhập chưa hợp lệ.";
+  throw new ApiError(result.response.status, code, text);
 }

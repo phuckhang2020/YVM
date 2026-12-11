@@ -530,6 +530,14 @@
               }
             ],
             "title": "Quality"
+          },
+          "titles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Optional youtube_id -> title from preview, shown in the queue",
+            "title": "Titles",
+            "type": "object"
           }
         },
         "required": [
@@ -667,6 +675,17 @@
           "status": {
             "$ref": "#/components/schemas/JobStatus"
           },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
           "url": {
             "title": "Url",
             "type": "string"
@@ -698,6 +717,7 @@
           "id",
           "url",
           "youtube_id",
+          "title",
           "status",
           "progress",
           "error",

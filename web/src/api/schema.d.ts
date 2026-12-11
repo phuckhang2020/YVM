@@ -649,6 +649,13 @@ export interface components {
             items: string[];
             /** Quality */
             quality?: number | null;
+            /**
+             * Titles
+             * @description Optional youtube_id -> title from preview, shown in the queue
+             */
+            titles?: {
+                [key: string]: string;
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -694,6 +701,8 @@ export interface components {
             /** Requested Quality */
             requested_quality: number | null;
             status: components["schemas"]["JobStatus"];
+            /** Title */
+            title: string | null;
             /** Url */
             url: string;
             /** Video Id */
