@@ -6,6 +6,7 @@ và các con chỉ xem được những video đã duyệt (qua trình duyệt h
 - Kế hoạch: [docs/PLAN.md](docs/PLAN.md)
 - Quyết định kỹ thuật đã chốt: [docs/DECISIONS.md](docs/DECISIONS.md)
 - Kiểm tra thực tế trên PC: [docs/TEST-ON-PC.md](docs/TEST-ON-PC.md)
+- App iPhone (eSign): [docs/IOS.md](docs/IOS.md)
 - API: [docs/API.md](docs/API.md) (hợp đồng: [docs/openapi.json](docs/openapi.json))
 
 ## Cấu trúc

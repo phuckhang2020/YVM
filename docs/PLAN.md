@@ -16,7 +16,7 @@ Quy tắc: mỗi phase một nhánh `phase-N-ten`, đạt hết "Xong khi" mới
 | 5 | Web quản trị + Cài đặt | `phase-5-admin` | Xong |
 | 6 | Docker trên PC Windows | `phase-6-docker` | Xong |
 | 7 | Tailscale, PWA, chạy thử, đóng băng API v1 | `phase-7-stabilize` | Đang chạy thử |
-| 8 | App iOS (eSign) | `phase-8-ios` | Chưa |
+| 8 | App iOS (eSign) | `phase-8-ios` | Xong (chờ thử trên iPhone) |
 
 ## Xong khi
 
@@ -28,3 +28,4 @@ Quy tắc: mỗi phase một nhánh `phase-N-ten`, đạt hết "Xong khi" mới
 - **Phase 5:** Tổng quan, Thêm video (xem trước, chọn từng video trong playlist, tạo danh mục nhanh, chất lượng), Hàng đợi tải (tự cập nhật, thử lại, hủy), Thư viện (tìm, lọc, sửa, ẩn, xóa), Danh mục (màu, thứ tự), Hồ sơ (avatar, PIN, xem tất cả, danh mục, tự phát), Cài đặt (chất lượng, ngưỡng ổ đĩa, đổi mật khẩu). Đã chạy trọn quy trình duyệt, tải, gán hồ sơ ở kích thước iPhone. Sửa lỗi Phase 3: link ảnh và video trong trang quản trị bị từ chối.
 - **Phase 6:** image một khối (web + API + worker, ffmpeg, Deno, yt-dlp-ejs); `docker compose up -d --build`; tự chuyển database cũ vào volume; sao lưu hằng ngày; `scripts/update.ps1`; trang Cài đặt báo tình trạng ffmpeg/Deno/EJS.
 - **Phase 7:** PWA (icon TV, cài lên màn hình chính), API v1 khóa theo `docs/api-v1.json`, mẫu báo lỗi GitHub, hướng dẫn chạy thử `docs/TRIAL.md`, Tailscale + HTTPS (`tailscale serve`).
+- **Phase 8:** app SwiftUI iOS 15+ (máy chủ, hồ sơ + PIN, trang chủ, danh mục, tìm kiếm, đã xem, trình phát AVPlayer có PiP, tiến độ, tự phát kế tiếp, nút Quản trị); build IPA không ký trên GitHub Actions và tự đăng lên release `ios-latest`. Hướng dẫn: `docs/IOS.md`.

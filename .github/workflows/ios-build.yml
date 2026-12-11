@@ -8,6 +8,9 @@ on:
       - ".github/workflows/ios-build.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write  # publish the .ipa to the "ios-latest" release
+
 jobs:
   build:
     runs-on: macos-15
@@ -51,6 +54,20 @@ jobs:
         with:
           name: YVM-ipa
           path: ios/YVM.ipa
+
+      - name: Publish to release "ios-latest" (main only)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-latest
+          name: YVM cho iPhone (bản mới nhất)
+          body: |
+            Bản build mới nhất từ `main` (commit ${{ github.sha }}).
+            Tải trên iPhone: https://github.com/${{ github.repository }}/releases/download/ios-latest/YVM.ipa
+            File chưa ký: mở bằng eSign để ký và cài. Hướng dẫn: docs/IOS.md
+          files: ios/YVM.ipa
+          overwrite_files: true
+          make_latest: true
 
       - name: Upload build log on failure
         if: failure()
