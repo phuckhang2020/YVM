@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { errorMessage } from "../api/client";
 import { avatarColor } from "../lib/format";
 import { CloseIcon } from "./Icons";
@@ -54,7 +55,9 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Rendered into <body>: a parent with backdrop-filter (the blurred header) would otherwise
+  // become the containing block of this fixed overlay and squeeze it to the header's height.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center" onClick={onClose}>
       <div
         role="dialog"
@@ -71,7 +74,8 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
