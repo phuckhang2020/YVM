@@ -21,7 +21,9 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 | Tự phát video kế tiếp | Cài đặt riêng từng hồ sơ, mặc định tắt; chỉ trong cùng danh mục, hết danh sách thì dừng | Tránh xem liên tục không ngừng như YouTube |
 | Lối vào quản trị | Nút "Quản trị" luôn hiện trên web, bấm vào phải nhập mật khẩu admin | Thuận tiện cho bố mẹ, con vẫn không vào được |
 | Truy cập | LAN + ngoài nhà qua Tailscale (`tailscale serve`, HTTPS) | Không mở cổng router; HTTPS tránh lỗi ATS |
-| Triển khai | Docker Compose trên PC Windows | Giống Immich đang chạy |
+| Triển khai | Docker Compose trên PC Windows: container `api` + `worker` cùng image, `restart: unless-stopped` | Giống Immich đang chạy, tự chạy khi bật PC |
+| Vị trí database trong Docker | Volume Docker `yvm-db`; sao lưu hằng ngày ra `C:\YVM\data\backups` (14 bản) | SQLite WAL không ổn định trên thư mục Windows chia sẻ vào container Linux |
+| yt-dlp | Cài `yt-dlp[default]` (kèm `yt-dlp-ejs`), luôn bản mới nhất khi build image | YouTube cần Deno + EJS; YouTube đổi thường xuyên |
 | JS runtime cho yt-dlp | Deno trong Docker image | yt-dlp từ 2025.11 cần JS runtime để tải YouTube ổn định |
 | Khóa chính | Số nguyên tự tăng cho mọi bảng; `youtube_id` là khóa duy nhất của video | Đơn giản, URL ngắn |
 | Thời gian | Lưu UTC, API luôn trả về có `Z` | Không lệch múi giờ giữa server và app |
@@ -39,4 +41,5 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 ## Lịch sử thay đổi
 
 - 2026-12-11: Tạo tài liệu.
+- 2026-12-11: Phase 6: database chuyển vào volume Docker, sao lưu hằng ngày.
 - 2026-12-11: Mở rộng thành web cho cả gia đình (hồ sơ "Xem tất cả danh mục"), thêm tự phát video kế tiếp và nút lối tắt vào quản trị. Migration 0003.

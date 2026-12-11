@@ -1,0 +1,54 @@
+# YVM on the home PC (Docker Desktop for Windows).
+#
+#   docker compose up -d --build     start or update
+#   docker compose logs -f           watch logs
+#   docker compose down              stop
+#
+# Settings and secrets come from backend/.env (copy .env.example there).
+# Folders on the PC (change with YVM_HOST_DATA / YVM_HOST_MEDIA in a .env next to this file):
+#   C:\YVM\media  videos            -> /media
+#   C:\YVM\data   logs, cookies.txt, daily database backups -> /data
+# The database itself lives in the Docker volume "yvm-db" (SQLite is not reliable on a
+# Windows folder shared into Linux containers). Backups are copied to C:\YVM\data\backups.
+
+name: yvm
+
+x-yvm: &yvm
+  build: .
+  image: yvm:latest
+  env_file:
+    - backend/.env
+  environment:
+    YVM_DATA_DIR: /data
+    YVM_DB_DIR: /db
+    YVM_MEDIA_DIR: /media
+    YVM_WEB_DIR: /app/web/dist
+  volumes:
+    - ${YVM_HOST_DATA:-C:/YVM/data}:/data
+    - ${YVM_HOST_MEDIA:-C:/YVM/media}:/media
+    - yvm-db:/db
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  api:
+    <<: *yvm
+    command: ["api"]
+    ports:
+      - "${YVM_PORT:-8080}:8080"
+
+  worker:
+    <<: *yvm
+    command: ["worker"]
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  yvm-db:

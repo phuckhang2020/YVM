@@ -572,6 +572,9 @@
             "title": "Status",
             "type": "string"
           },
+          "tools": {
+            "$ref": "#/components/schemas/ToolsHealth"
+          },
           "yt_dlp_version": {
             "anyOf": [
               {
@@ -588,7 +591,8 @@
           "status",
           "app_version",
           "yt_dlp_version",
-          "database"
+          "database",
+          "tools"
         ],
         "title": "HealthResponse",
         "type": "object"
@@ -1328,6 +1332,44 @@
           "role"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "ToolsHealth": {
+        "description": "What the downloader needs: ffmpeg (merge MP4), deno + yt-dlp-ejs (YouTube JS challenges).",
+        "properties": {
+          "deno": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deno"
+          },
+          "ffmpeg": {
+            "title": "Ffmpeg",
+            "type": "boolean"
+          },
+          "yt_dlp_ejs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yt Dlp Ejs"
+          }
+        },
+        "required": [
+          "ffmpeg",
+          "deno",
+          "yt_dlp_ejs"
+        ],
+        "title": "ToolsHealth",
         "type": "object"
       },
       "ValidationError": {

@@ -149,6 +149,15 @@ def run_once(downloader: Downloader) -> bool:
         return True
 
 
+def _daily_backup() -> None:
+    from app.maintenance import backup_if_due
+
+    try:
+        backup_if_due()
+    except Exception:  # noqa: BLE001 - a failed backup must not stop downloads
+        log.exception("Database backup failed")
+
+
 def run_forever(poll_seconds: float = 3.0) -> None:
     settings = get_settings()
     settings.ensure_dirs()
@@ -168,6 +177,7 @@ def run_forever(poll_seconds: float = 3.0) -> None:
     log.info("Worker started, waiting for jobs")
     while not stop["flag"]:
         if not run_once(downloader):
+            _daily_backup()
             time.sleep(poll_seconds)
     log.info("Worker stopped")
 

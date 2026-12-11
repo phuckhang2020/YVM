@@ -17,6 +17,22 @@ ios/       App iOS SwiftUI, cài bằng eSign (Phase 8)
 docs/      Kế hoạch, quyết định, mô tả API
 ```
 
+## Chạy trên PC bằng Docker (cách dùng hằng ngày)
+
+Cần Docker Desktop (bật "Start Docker Desktop when you sign in") và file `backend/.env`
+(xem [docs/TEST-ON-PC.md](docs/TEST-ON-PC.md), Bước 3).
+
+```powershell
+cd C:\YVM\app
+docker compose up -d --build        # lần đầu hoặc sau khi sửa code
+```
+
+- Mở `http://<IP-của-PC>:8080`. Hai container `api` và `worker` tự chạy lại khi bật PC (sau khi đăng nhập Windows).
+- Cập nhật code và yt-dlp: `powershell -ExecutionPolicy Bypass -File scripts\update.ps1`
+- Xem log: `docker compose logs -f`, hoặc file trong `C:\YVM\data\logs`.
+- Video nằm ở `C:\YVM\media`. Database nằm trong volume Docker `yvm_yvm-db`; bản sao lưu hằng ngày (giữ 14 bản)
+  ở `C:\YVM\data\backups`.
+
 ## Chạy backend khi phát triển (Windows PowerShell)
 
 ```powershell

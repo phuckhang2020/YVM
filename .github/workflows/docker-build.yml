@@ -1,0 +1,35 @@
+name: docker-build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - ".dockerignore"
+      - "backend/**"
+      - "web/**"
+      - ".github/workflows/docker-build.yml"
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - ".github/workflows/docker-build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t yvm:ci .
+      - name: Image has ffmpeg, deno, yt-dlp-ejs and starts
+        run: |
+          docker run --rm --entrypoint sh yvm:ci -c "ffmpeg -version | head -1 && deno --version | head -1 && pip show yt-dlp-ejs | head -2"
+          mkdir -p /tmp/yvm/data /tmp/yvm/media
+          printf 'YVM_SECRET_KEY=ci-secret-key-that-is-long-enough-1234567890\nYVM_ADMIN_PASSWORD_INITIAL=ci-password\n' > /tmp/yvm/env
+          docker run -d --name yvm --env-file /tmp/yvm/env -v /tmp/yvm/data:/data -v /tmp/yvm/media:/media -p 8080:8080 yvm:ci api
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/api/v1/health && break; sleep 2; done
+          curl -fs http://localhost:8080/api/v1/health | grep '"status":"ok"'
+          curl -fs http://localhost:8080/profiles | grep -q '<div id="root">'
+          docker logs yvm | tail -20

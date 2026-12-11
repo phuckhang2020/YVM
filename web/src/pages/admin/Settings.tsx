@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { adminApi, errorMessage, tokens, unwrap } from "../../api/client";
+import { adminApi, errorMessage, publicApi, tokens, unwrap } from "../../api/client";
 import { ErrorBox, Spinner } from "../../components/ui";
 import { useAsync } from "../../lib/useAsync";
 import { Button, Card, Field, PageTitle, QUALITY_LABELS, formatBytes, inputClass, useToast } from "./kit";
@@ -9,11 +9,12 @@ export default function Settings() {
   const toast = useToast();
   const navigate = useNavigate();
   const data = useAsync(async () => {
-    const [settings, system] = await Promise.all([
+    const [settings, system, health] = await Promise.all([
       adminApi.GET("/api/v1/admin/settings").then(unwrap),
       adminApi.GET("/api/v1/admin/system").then(unwrap),
+      publicApi.GET("/api/v1/health").then(unwrap),
     ]);
-    return { settings, system };
+    return { settings, system, health };
   }, []);
   const [quality, setQuality] = useState(720);
   const [minFree, setMinFree] = useState(30);
@@ -29,7 +30,13 @@ export default function Settings() {
 
   if (data.loading && !data.data) return <Spinner />;
   if (data.error) return <ErrorBox error={data.error} onRetry={data.reload} />;
-  const { settings, system } = data.data!;
+  const { settings, system, health } = data.data!;
+  const tools = [
+    { name: "ffmpeg", ok: health.tools.ffmpeg, detail: health.tools.ffmpeg ? "có" : "thiếu", why: "ghép hình và tiếng thành MP4" },
+    { name: "Deno", ok: !!health.tools.deno, detail: health.tools.deno ?? "thiếu", why: "giải kiểm tra JavaScript của YouTube" },
+    { name: "yt-dlp-ejs", ok: !!health.tools.yt_dlp_ejs, detail: health.tools.yt_dlp_ejs ?? "thiếu", why: "đi kèm Deno" },
+    { name: "yt-dlp", ok: !!health.yt_dlp_version, detail: health.yt_dlp_version ?? "thiếu", why: "tải video" },
+  ];
 
   const saveSettings = async (e: FormEvent) => {
     e.preventDefault();
@@ -79,6 +86,22 @@ export default function Settings() {
           Còn trống {system.disk_free_gb} GB trên {system.disk_total_gb} GB · thư viện chiếm {formatBytes(system.library_size_bytes)} (
           {system.video_count} video)
         </p>
+      </Card>
+
+      <Card className="mb-4">
+        <h2 className="mb-3 font-semibold">Thành phần tải video</h2>
+        <ul className="space-y-2 text-sm">
+          {tools.map((t) => (
+            <li key={t.name} className="flex items-center gap-3">
+              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${t.ok ? "bg-[#30a46c] text-white" : "bg-accent text-white"}`}>
+                {t.ok ? "✓" : "!"}
+              </span>
+              <span className="font-medium">{t.name}</span>
+              <span className="text-muted">{t.detail}</span>
+              <span className="ml-auto hidden text-xs text-muted sm:inline">{t.why}</span>
+            </li>
+          ))}
+        </ul>
       </Card>
 
       <Card className="mb-4">

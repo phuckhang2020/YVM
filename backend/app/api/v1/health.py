@@ -1,3 +1,7 @@
+import shutil
+import subprocess
+from functools import lru_cache
+
 from fastapi import APIRouter
 from pydantic import BaseModel
 
@@ -11,11 +15,20 @@ class DatabaseHealth(BaseModel):
     error: str | None = None
 
 
+class ToolsHealth(BaseModel):
+    """What the downloader needs: ffmpeg (merge MP4), deno + yt-dlp-ejs (YouTube JS challenges)."""
+
+    ffmpeg: bool
+    deno: str | None
+    yt_dlp_ejs: str | None
+
+
 class HealthResponse(BaseModel):
     status: str
     app_version: str
     yt_dlp_version: str | None
     database: DatabaseHealth
+    tools: ToolsHealth
 
 
 router = APIRouter(tags=["system"])
@@ -30,6 +43,24 @@ def _yt_dlp_version() -> str | None:
         return None
 
 
+@lru_cache(maxsize=1)
+def tools_health() -> ToolsHealth:
+    deno = None
+    if shutil.which("deno"):
+        try:
+            out = subprocess.run(["deno", "--version"], capture_output=True, text=True, timeout=10).stdout
+            deno = out.split()[1] if out else "?"
+        except Exception:  # noqa: BLE001
+            deno = "?"
+    try:
+        from importlib.metadata import version
+
+        ejs = version("yt-dlp-ejs")
+    except Exception:  # noqa: BLE001
+        ejs = None
+    return ToolsHealth(ffmpeg=shutil.which("ffmpeg") is not None, deno=deno, yt_dlp_ejs=ejs)
+
+
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     try:
@@ -42,4 +73,5 @@ def health() -> HealthResponse:
         app_version=__version__,
         yt_dlp_version=_yt_dlp_version(),
         database=db,
+        tools=tools_health(),
     )

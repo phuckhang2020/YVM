@@ -669,6 +669,7 @@ export interface components {
             database: components["schemas"]["DatabaseHealth"];
             /** Status */
             status: string;
+            tools: components["schemas"]["ToolsHealth"];
             /** Yt Dlp Version */
             yt_dlp_version: string | null;
         };
@@ -913,6 +914,18 @@ export interface components {
              * @default bearer
              */
             token_type: string;
+        };
+        /**
+         * ToolsHealth
+         * @description What the downloader needs: ffmpeg (merge MP4), deno + yt-dlp-ejs (YouTube JS challenges).
+         */
+        ToolsHealth: {
+            /** Deno */
+            deno: string | null;
+            /** Ffmpeg */
+            ffmpeg: boolean;
+            /** Yt Dlp Ejs */
+            yt_dlp_ejs: string | null;
         };
         /** ValidationError */
         ValidationError: {

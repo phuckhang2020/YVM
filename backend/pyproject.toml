@@ -15,7 +15,7 @@ dependencies = [
     "pydantic-settings>=2.4",
     "argon2-cffi>=23.1",
     "pyjwt>=2.9",
-    "yt-dlp>=2025.11.12",
+    "yt-dlp[default]>=2025.11.12",  # [default] includes yt-dlp-ejs, needed with Deno for YouTube
 ]
 
 [project.optional-dependencies]
