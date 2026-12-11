@@ -83,9 +83,11 @@ struct VideoRowView: View {
                     Text(title).font(.title3.bold())
                     Spacer()
                     if let category, category.videoCount > videos.count {
-                        NavigationLink("Xem tất cả") { CategoryScreen(category: category) }
-                            .font(.subheadline.weight(.medium))
-                            .foregroundColor(Theme.muted)
+                        NavigationLink {
+                            CategoryScreen(category: category)
+                        } label: {
+                            Text("Xem tất cả").font(.subheadline.weight(.medium)).foregroundColor(Theme.muted)
+                        }
                     }
                 }
                 .padding(.horizontal, 16)

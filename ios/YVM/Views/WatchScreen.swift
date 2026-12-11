@@ -274,7 +274,7 @@ struct WatchScreen: View {
                 controller.load(url: url, startAt: resume)
             }
             let page: VideoPage = try await api.get("/me/videos", query: [
-                "category_id": (categoryId ?? video.categories.first?.id).map(String.init),
+                "category_id": (categoryId ?? video.categories.first?.id).map { String($0) },
                 "page_size": "30",
             ])
             related = page.items
@@ -300,7 +300,7 @@ struct WatchScreen: View {
         var next: VideoCard?
         do {
             let res: NextVideo = try await api.get(
-                "/me/videos/\(activeId)/next", query: ["category_id": listCategory.map(String.init)])
+                "/me/videos/\(activeId)/next", query: ["category_id": listCategory.map { String($0) }])
             next = res.next
         } catch {
             next = nil

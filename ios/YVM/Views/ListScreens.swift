@@ -27,7 +27,7 @@ final class VideoPager: ObservableObject {
         defer { loading = false }
         let next = page + 1
         let result: VideoPage = try await api.get("/me/videos", query: [
-            "category_id": categoryId.map(String.init),
+            "category_id": categoryId.map { String($0) },
             "q": (query?.isEmpty ?? true) ? nil : query,
             "page": String(next),
             "page_size": String(pageSize),

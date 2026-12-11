@@ -21,7 +21,7 @@ struct ServerSetupView: View {
                 TextField("http://192.168.1.23:8080", text: $address)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                    .disableAutocorrection(true)
                     .submitLabel(.go)
                     .onSubmit { Task { await connect() } }
                     .padding(14)

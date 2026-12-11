@@ -80,9 +80,9 @@ final class Session: ObservableObject {
             let (m, c) = try await (meReq, catsReq)
             me = m
             categories = c
-        } catch APIError.unauthorized {
-            signOut()
-            throw APIError.unauthorized
+        } catch {
+            if let apiError = error as? APIError, case .unauthorized = apiError { signOut() }
+            throw error
         }
     }
 
@@ -97,9 +97,9 @@ final class Session: ObservableObject {
 
     /// Central place for errors from screens: an expired token sends the user back to the picker.
     func handle(_ error: Error) {
-        if case APIError.unauthorized = error {
+        if let apiError = error as? APIError, case .unauthorized = apiError {
             signOut()
-            lastError = (error as? APIError)?.errorDescription
+            lastError = apiError.errorDescription
         } else {
             lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
