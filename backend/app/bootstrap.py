@@ -50,5 +50,7 @@ def run_bootstrap(settings: Settings | None = None) -> dict[str, bool]:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
+    from app.logging_setup import setup_logging
+
+    setup_logging("bootstrap")
     print(run_bootstrap())

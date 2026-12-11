@@ -77,7 +77,7 @@ Kiểm tra nhanh: mở http://localhost:8080/docs trên trình duyệt PC, phả
 
 ## Bước 5. Chạy script kiểm tra
 
-Chọn một video YouTube **ngắn** (2 đến 5 phút), lấy link, rồi ở cửa sổ 3:
+Chọn một video YouTube **ngắn** (2 đến 5 phút), lấy link (link có thêm `&list=...` cũng được, chỉ video đó được lấy), rồi ở cửa sổ 3:
 
 ```powershell
 cd C:\YVM\app
@@ -121,5 +121,6 @@ Nếu script in nhiều địa chỉ IP, thử địa chỉ bắt đầu bằng 
 | `Video không có bản MP4 H.264` | Video đó chỉ có định dạng không phát được trên iPhone; chọn video khác |
 | iPhone không mở được link | Kiểm tra uvicorn chạy với `--host 0.0.0.0`; cho phép Python trong Windows Firewall (Private) |
 | Script báo không gọi được `/health` | Cửa sổ 1 (uvicorn) chưa chạy hoặc đã tắt |
+| Lỗi khác | Xem log trong `C:\YVM\data\logs\api.log` và `worker.log` |
 
 Gửi lại toàn bộ output của script nếu có dòng `[LOI]`.

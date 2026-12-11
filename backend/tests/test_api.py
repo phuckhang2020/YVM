@@ -292,3 +292,26 @@ def test_system_and_settings(client, admin, library):
     r = client.patch("/api/v1/admin/settings", json={"default_quality": 1080, "min_free_gb": 50}, headers=admin)
     assert r.json() == {"default_quality": 1080, "min_free_gb": 50, "allowed_qualities": [360, 480, 720, 1080]}
     assert client.patch("/api/v1/admin/settings", json={"default_quality": 777}, headers=admin).status_code == 422
+
+
+def test_preview_error_is_422_not_500(client, admin, monkeypatch):
+    def boom(url, cookies_file=None):
+        raise dl.DownloadError("Sign in to confirm you're not a bot")
+
+    monkeypatch.setattr(dl, "preview", boom)
+    r = client.post("/api/v1/admin/preview", json={"url": "https://youtu.be/aaaaaaaaaaa"}, headers=admin)
+    assert r.status_code == 422
+    assert r.json()["detail"] == {"code": "preview_failed", "message": "Sign in to confirm you're not a bot"}
+
+
+def test_unexpected_error_returns_json_500_and_is_logged(settings, migrated_db, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.api.v1 import admin_system
+    from app.main import create_app
+
+    monkeypatch.setattr(admin_system.shutil, "disk_usage", lambda p: (_ for _ in ()).throw(RuntimeError("disk gone")))
+    with TestClient(create_app(), raise_server_exceptions=False) as c:
+        token = c.post("/api/v1/auth/admin", json={"password": "parent-pass"}).json()["access_token"]
+        r = c.get("/api/v1/admin/system", headers=bearer(token))
+    assert r.status_code == 500 and r.json() == {"detail": "internal_error"}

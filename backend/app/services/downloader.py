@@ -105,6 +105,12 @@ class Downloader(Protocol):
 
 # ------------------------------------------------------------------- helpers
 
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _clean_error(message: str) -> str:
+    return _ANSI_RE.sub("", message).removeprefix("ERROR: ").strip()
+
 
 def _base_opts(cookies_file: Path | None) -> dict[str, Any]:
     opts: dict[str, Any] = {"quiet": True, "no_warnings": True, "noprogress": True}
@@ -186,13 +192,30 @@ def finalize_download(tmp_dir: Path, final_dir: Path) -> Path:
 # ------------------------------------------------------------------- preview
 
 
+def is_playlist_url(url: str) -> bool:
+    """Only a real playlist page expands to its videos.
+
+    A watch link that also carries &list=... (for example a "Mix" link copied while a playlist
+    plays, list=RD...) is treated as the single video the user was watching.
+    """
+    return parse_youtube_id(url) is None and "list=" in url
+
+
 def preview(url: str, cookies_file: Path | None = None) -> PreviewResult:
+    url = url.strip()
     opts = _base_opts(cookies_file) | {"skip_download": True, "extract_flat": "in_playlist"}
+    if not is_playlist_url(url):
+        youtube_id = parse_youtube_id(url)
+        if youtube_id:
+            url = watch_url(youtube_id)
+        opts["noplaylist"] = True
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadError as exc:
-        raise DownloadError(str(exc)) from exc
+        raise DownloadError(_clean_error(str(exc))) from exc
+    except Exception as exc:  # noqa: BLE001 - network or extractor errors that are not DownloadError
+        raise DownloadError(f"{type(exc).__name__}: {exc}") from exc
     if info is None:
         raise DownloadError("No information returned for this URL")
 
@@ -257,7 +280,7 @@ class YtDlpDownloader:
                 info = ydl.extract_info(watch_url(youtube_id), download=True)
         except yt_dlp.utils.DownloadError as exc:
             shutil.rmtree(tmp_dir, ignore_errors=True)
-            msg = str(exc)
+            msg = _clean_error(str(exc))
             if "Requested format is not available" in msg:
                 msg = "Video không có bản MP4 H.264 để tải (YouTube chỉ có định dạng không phát được trên iPhone)."
             raise DownloadError(msg) from exc

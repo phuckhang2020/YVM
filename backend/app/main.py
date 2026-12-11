@@ -1,12 +1,14 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.api.v1 import router as api_v1_router
 from app.bootstrap import run_bootstrap
 from app.config import DEFAULT_SECRET, get_settings
+from app.logging_setup import setup_logging
 
 log = logging.getLogger("yvm")
 
@@ -14,6 +16,7 @@ log = logging.getLogger("yvm")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
+    setup_logging("api")
     if settings.secret_key == DEFAULT_SECRET or len(settings.secret_key) < 32:
         log.warning("YVM_SECRET_KEY is the default or shorter than 32 characters. Set a long random value in .env.")
     run_bootstrap(settings)
@@ -23,6 +26,12 @@ async def lifespan(_app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title="YVM - Your Video Manager", version=__version__, lifespan=lifespan)
     app.include_router(api_v1_router)
+
+    @app.exception_handler(Exception)
+    async def unhandled_error(request: Request, exc: Exception):
+        log.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(status_code=500, content={"detail": "internal_error"})
+
     return app
 
 

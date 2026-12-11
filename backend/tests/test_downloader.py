@@ -134,3 +134,45 @@ def test_probe_codecs_on_real_mp4(tmp_path):
         check=True,
     )
     assert dl.probe_codecs(out) == ("h264", "aac")
+
+
+class _RecordingYDL(_FakeYDL):
+    seen: list = []
+
+    def extract_info(self, url, download):
+        _RecordingYDL.seen.append((url, self.opts.get("noplaylist")))
+        return {"id": "yigqKrzCbks", "title": "One video"}
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.youtube.com/watch?v=yigqKrzCbks&list=RDyigqKrzCbks&start_radio=1",
+        "https://youtu.be/yigqKrzCbks?list=PL123",
+        "  https://www.youtube.com/watch?v=yigqKrzCbks  ",
+    ],
+)
+def test_preview_watch_link_with_list_is_single_video(monkeypatch, url):
+    _RecordingYDL.seen = []
+    monkeypatch.setattr(dl.yt_dlp, "YoutubeDL", _RecordingYDL)
+    res = preview(url)
+    assert res.kind == "video"
+    assert _RecordingYDL.seen == [("https://www.youtube.com/watch?v=yigqKrzCbks", True)]
+
+
+def test_playlist_page_still_expands(monkeypatch):
+    _RecordingYDL.seen = []
+    monkeypatch.setattr(dl.yt_dlp, "YoutubeDL", _RecordingYDL)
+    preview("https://www.youtube.com/playlist?list=PL123")
+    assert _RecordingYDL.seen == [("https://www.youtube.com/playlist?list=PL123", None)]
+
+
+class _CrashingYDL(_FakeYDL):
+    def extract_info(self, url, download):
+        raise ConnectionResetError("connection reset by peer")
+
+
+def test_preview_wraps_unexpected_errors(monkeypatch):
+    monkeypatch.setattr(dl.yt_dlp, "YoutubeDL", _CrashingYDL)
+    with pytest.raises(DownloadError, match="ConnectionResetError"):
+        preview("https://youtu.be/yigqKrzCbks")

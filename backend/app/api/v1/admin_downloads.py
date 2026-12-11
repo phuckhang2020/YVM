@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
@@ -9,6 +10,8 @@ from app.models import Category, DownloadJob, JobStatus, Video
 from app.schemas import DownloadsIn, JobOut, PreviewIn, PreviewItemOut, PreviewOut
 from app.services import downloader
 from app.services.downloader import DownloadError, parse_youtube_id, watch_url
+
+log = logging.getLogger("yvm.api")
 
 router = APIRouter(prefix="/admin", tags=["admin: downloads"])
 
@@ -28,7 +31,8 @@ def preview(body: PreviewIn, _: AdminDep, session: DbSession):
     try:
         result = downloader.preview(body.url, cookies_file=get_settings().data_dir / "cookies.txt")
     except DownloadError as exc:
-        raise HTTPException(422, detail={"code": "preview_failed", "message": str(exc)})
+        log.warning("Preview failed for %s: %s", body.url, exc)
+        raise HTTPException(422, detail={"code": "preview_failed", "message": str(exc)}) from None
     ids = [i.youtube_id for i in result.items]
     in_library = set(session.scalars(select(Video.youtube_id).where(Video.youtube_id.in_(ids)))) if ids else set()
     return PreviewOut(

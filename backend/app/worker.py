@@ -171,5 +171,7 @@ def run_forever(poll_seconds: float = 3.0) -> None:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    from app.logging_setup import setup_logging
+
+    setup_logging("worker")
     run_forever()
