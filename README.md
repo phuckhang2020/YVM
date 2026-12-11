@@ -12,7 +12,7 @@ và các con chỉ xem được những video đã duyệt (qua trình duyệt h
 
 ```
 backend/   FastAPI + SQLite + yt-dlp (API, worker tải video)
-web/       Giao diện web React (Phase 4-5)
+web/       Giao diện web React cho cả gia đình (Phase 4) và trang quản trị (Phase 5)
 ios/       App iOS SwiftUI, cài bằng eSign (Phase 8)
 docs/      Kế hoạch, quyết định, mô tả API
 ```
@@ -55,3 +55,21 @@ Nếu YouTube đòi đăng nhập, xuất cookies của trình duyệt thành `c
 
 Sau khi đổi endpoint hoặc schema, chạy `python -m app.export_openapi` (trong `backend/`) và commit `docs/openapi.json`.
 Test `test_openapi.py` sẽ báo đỏ nếu quên.
+
+## Giao diện web
+
+Cần Node.js 22 (`winget install OpenJS.NodeJS.LTS`).
+
+```powershell
+cd web
+npm ci
+npm run build        # tạo web/dist; API (cổng 8080) tự phục vụ trang web khi thư mục này có
+```
+
+Mở `http://<IP-của-PC>:8080` trên điện thoại hoặc máy tính trong mạng nhà.
+
+Khi đang sửa giao diện: chạy API như trên, rồi `npm run dev` trong `web/` và mở http://localhost:5173
+(tự tải lại khi sửa code, `/api` được chuyển sang cổng 8080).
+
+Sau khi API đổi (đã chạy `python -m app.export_openapi`), chạy `npm run gen:api` trong `web/` và commit
+`web/src/api/schema.d.ts`. CI báo đỏ nếu quên.

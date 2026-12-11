@@ -9,6 +9,7 @@ from app.api.v1 import router as api_v1_router
 from app.bootstrap import run_bootstrap
 from app.config import DEFAULT_SECRET, get_settings
 from app.logging_setup import setup_logging
+from app.web import mount_web
 
 log = logging.getLogger("yvm")
 
@@ -32,6 +33,8 @@ def create_app() -> FastAPI:
         log.exception("Unhandled error on %s %s", request.method, request.url.path)
         return JSONResponse(status_code=500, content={"detail": "internal_error"})
 
+    # Must come last: its catch-all route would otherwise shadow the API.
+    mount_web(app, get_settings().web_dir)
     return app
 
 

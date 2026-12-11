@@ -26,6 +26,7 @@ def settings(tmp_path, monkeypatch) -> Settings:
     monkeypatch.setenv("YVM_MEDIA_DIR", str(tmp_path / "media"))
     monkeypatch.setenv("YVM_SECRET_KEY", "test-secret-key-that-is-long-enough-for-hs256")
     monkeypatch.setenv("YVM_ADMIN_PASSWORD_INITIAL", "parent-pass")
+    monkeypatch.setenv("YVM_WEB_DIR", str(tmp_path / "no-web"))
     get_settings.cache_clear()
     s = get_settings()
     s.ensure_dirs()

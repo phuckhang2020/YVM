@@ -6,6 +6,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_SECRET = "change-me"
+REPO_WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 
 
 class Settings(BaseSettings):
@@ -17,6 +18,8 @@ class Settings(BaseSettings):
     admin_password_initial: str | None = None
     default_quality: int = 720
     min_free_gb: int = 30
+    # Built web app (npm run build in web/). Served at / when the folder exists.
+    web_dir: Path = REPO_WEB_DIST
 
     @property
     def database_path(self) -> Path:
