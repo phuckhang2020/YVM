@@ -8,7 +8,7 @@ Quy tắc: mỗi phase một nhánh `phase-N-ten`, đạt hết "Xong khi" mới
 | Phase | Nội dung | Nhánh | Trạng thái |
 | --- | --- | --- | --- |
 | 0 | Khung repo, CI | `phase-0-skeleton` | Xong |
-| 1 | Backend: config, DB, models, migration, `/health`, khởi tạo admin | `phase-1-backend-core` | Chưa |
+| 1 | Backend: config, DB, models, migration, `/health`, khởi tạo admin | `phase-1-backend-core` | Xong |
 | 2 | Luồng tải video (preview, worker, yt-dlp) | `phase-2-downloader` | Chưa |
 | 3 | API thư viện, phát video, xác thực | `phase-3-api` | Chưa |
 | 4 | Web cho con | `phase-4-web-kid` | Chưa |

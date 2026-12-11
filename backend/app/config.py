@@ -1,0 +1,40 @@
+"""Application settings, read from environment variables (prefix YVM_) or a .env file."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_SECRET = "change-me"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="YVM_", env_file=".env", extra="ignore")
+
+    data_dir: Path = Path("./data")
+    media_dir: Path = Path("./media")
+    secret_key: str = DEFAULT_SECRET
+    admin_password_initial: str | None = None
+    default_quality: int = 720
+    min_free_gb: int = 30
+
+    @property
+    def database_path(self) -> Path:
+        return self.data_dir / "yvm.db"
+
+    @property
+    def database_url(self) -> str:
+        return f"sqlite:///{self.database_path.resolve().as_posix()}"
+
+    @property
+    def videos_dir(self) -> Path:
+        return self.media_dir / "videos"
+
+    def ensure_dirs(self) -> None:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.videos_dir.mkdir(parents=True, exist_ok=True)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
