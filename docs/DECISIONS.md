@@ -1,0 +1,37 @@
+# Các quyết định đã chốt
+
+Muốn đổi một quyết định ở đây thì thêm một dòng vào mục "Lịch sử thay đổi" kèm lý do. Không đổi ngầm trong code.
+
+## Kỹ thuật
+
+| Hạng mục | Lựa chọn | Lý do |
+| --- | --- | --- |
+| Backend | Python 3.12 + FastAPI | yt-dlp là thư viện Python, gọi trực tiếp |
+| Database | SQLite (WAL) + SQLAlchemy 2 + Alembic (`render_as_batch`) | Một file, dễ backup; migration từ ngày đầu |
+| Tải video | Worker chạy container riêng, lấy việc từ bảng `download_jobs` | API không bị nghẽn khi tải |
+| Định dạng lưu | MP4 (H.264 + AAC) | Phát trực tiếp trên iPhone, Safari, AVPlayer; không phải chuyển mã lại |
+| Chất lượng | Mặc định 720p, đổi được trong Cài đặt và khi thêm từng video; gốc thấp hơn thì lấy mức cao nhất có sẵn | Cân bằng dung lượng và chất lượng |
+| Cách lưu file | `media/videos/{youtube_id}/video.mp4`, `thumb.jpg`, `info.json` | Đổi tiêu đề, danh mục không phải di chuyển file |
+| Phát video | HTTP Range trên MP4 (chưa dùng HLS ở v1) | Đơn giản; `<video>` và AVPlayer đều tua được |
+| Xác thực | JWT Bearer; link media dùng token ký ngắn hạn `?t=` | `<video>` và AVPlayer khó gắn header |
+| Web | React + Vite + TypeScript + Tailwind, client sinh từ OpenAPI | Kiểu dữ liệu khớp backend |
+| iOS | SwiftUI, iOS 15+, XcodeGen, GitHub Actions (macOS) build IPA chưa ký, ký bằng eSign | Làm việc từ Windows |
+| Vai trò app iOS | Chỉ để xem; quản trị chỉ trên web | Thu nhỏ phạm vi |
+| Truy cập | LAN + ngoài nhà qua Tailscale (`tailscale serve`, HTTPS) | Không mở cổng router; HTTPS tránh lỗi ATS |
+| Triển khai | Docker Compose trên PC Windows | Giống Immich đang chạy |
+| JS runtime cho yt-dlp | Deno trong Docker image | yt-dlp từ 2025.11 cần JS runtime để tải YouTube ổn định |
+| Khóa chính | Số nguyên tự tăng cho mọi bảng; `youtube_id` là khóa duy nhất của video | Đơn giản, URL ngắn |
+| Thời gian | Lưu UTC | Không lệch múi giờ giữa server và app |
+
+## Thiết lập của gia đình
+
+| Hạng mục | Đã chốt |
+| --- | --- |
+| Ổ lưu trữ | `C:\YVM\media` (video), `C:\YVM\data` (DB, cookies) |
+| Ngưỡng dung lượng | Ngừng tải khi ổ còn dưới 30 GB (ổ C là ổ hệ thống) |
+| Hồ sơ các con | Tạo sau trong trang quản trị (Phase 5) |
+| Truy cập | Cả LAN và ngoài nhà (Phase 7) |
+
+## Lịch sử thay đổi
+
+- 2026-12-11: Tạo tài liệu.
