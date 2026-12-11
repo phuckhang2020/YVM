@@ -38,10 +38,13 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 | Ổ lưu trữ | `C:\YVM\media` (video), `C:\YVM\data` (DB, cookies) |
 | Ngưỡng dung lượng | Ngừng tải khi ổ còn dưới 30 GB (ổ C là ổ hệ thống) |
 | Hồ sơ | Tạo sau trong trang quản trị (Phase 5), cho cả bố mẹ và các con |
-| Truy cập | Cả LAN và ngoài nhà (Phase 7) |
+| Truy cập | Cả LAN và ngoài nhà (Phase 7); app iPhone lưu cả hai địa chỉ, có máy chủ ưu tiên (Phase 9) |
+| Ngôn ngữ | Tiếng Việt mặc định, đổi sang English trong Quản trị → Cài đặt; áp dụng cho web, quản trị và app |
+| Múi giờ | `Asia/Ho_Chi_Minh` (dùng cho giới hạn giờ xem và lịch kiểm tra kênh) |
 
 ## Lịch sử thay đổi
 
 - 2026-12-11: Tạo tài liệu.
 - 2026-12-11: Phase 6: database chuyển vào volume Docker, sao lưu hằng ngày.
 - 2026-12-11: Mở rộng thành web cho cả gia đình (hồ sơ "Xem tất cả danh mục"), thêm tự phát video kế tiếp và nút lối tắt vào quản trị. Migration 0003.
+- 2026-12-12: Phase 9: song ngữ Việt/Anh (từ điển ở `web/src/i18n`, `ios/YVM/Core/L10n.swift`), cài đặt ngôn ngữ và múi giờ, `GET /api/v1/config`; app iPhone có hai máy chủ (ở nhà, Tailscale) với máy chủ ưu tiên; sửa lỗi video tự dừng khi phóng to toàn màn hình.
