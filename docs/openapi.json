@@ -16,6 +16,14 @@
       },
       "AdminProfile": {
         "properties": {
+          "all_categories": {
+            "title": "All Categories",
+            "type": "boolean"
+          },
+          "autoplay_next": {
+            "title": "Autoplay Next",
+            "type": "boolean"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -57,6 +65,8 @@
           "name",
           "avatar",
           "has_pin",
+          "all_categories",
+          "autoplay_next",
           "category_ids",
           "created_at"
         ],
@@ -710,6 +720,71 @@
         "title": "JobStatus",
         "type": "string"
       },
+      "MeOut": {
+        "properties": {
+          "all_categories": {
+            "title": "All Categories",
+            "type": "boolean"
+          },
+          "autoplay_next": {
+            "title": "Autoplay Next",
+            "type": "boolean"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "has_pin": {
+            "title": "Has Pin",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "avatar",
+          "has_pin",
+          "all_categories",
+          "autoplay_next"
+        ],
+        "title": "MeOut",
+        "type": "object"
+      },
+      "NextVideoOut": {
+        "description": "next is null at the end of the list: autoplay stops there.",
+        "properties": {
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "next"
+        ],
+        "title": "NextVideoOut",
+        "type": "object"
+      },
       "PasswordChange": {
         "properties": {
           "current_password": {
@@ -728,6 +803,23 @@
           "new_password"
         ],
         "title": "PasswordChange",
+        "type": "object"
+      },
+      "PreferencesPatch": {
+        "properties": {
+          "autoplay_next": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autoplay Next"
+          }
+        },
+        "title": "PreferencesPatch",
         "type": "object"
       },
       "PreviewIn": {
@@ -832,6 +924,16 @@
       },
       "ProfileIn": {
         "properties": {
+          "all_categories": {
+            "default": false,
+            "title": "All Categories",
+            "type": "boolean"
+          },
+          "autoplay_next": {
+            "default": false,
+            "title": "Autoplay Next",
+            "type": "boolean"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -895,6 +997,28 @@
       },
       "ProfilePatch": {
         "properties": {
+          "all_categories": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Categories"
+          },
+          "autoplay_next": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autoplay Next"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -2618,7 +2742,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProfilePublic"
+                  "$ref": "#/components/schemas/MeOut"
                 }
               }
             },
@@ -2632,7 +2756,7 @@
         ],
         "summary": "Me",
         "tags": [
-          "kid"
+          "profile"
         ]
       }
     },
@@ -2662,7 +2786,7 @@
         ],
         "summary": "My Categories",
         "tags": [
-          "kid"
+          "profile"
         ]
       }
     },
@@ -2723,7 +2847,7 @@
         ],
         "summary": "Videos started but not finished",
         "tags": [
-          "kid"
+          "profile"
         ]
       }
     },
@@ -2784,7 +2908,53 @@
         ],
         "summary": "History",
         "tags": [
-          "kid"
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/preferences": {
+      "patch": {
+        "operationId": "update_preferences_api_v1_me_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change own preferences (autoplay next video)",
+        "tags": [
+          "profile"
         ]
       }
     },
@@ -2841,7 +3011,7 @@
         ],
         "summary": "Save Progress",
         "tags": [
-          "kid"
+          "profile"
         ]
       }
     },
@@ -2934,7 +3104,7 @@
         ],
         "summary": "My Videos",
         "tags": [
-          "kid"
+          "profile"
         ]
       }
     },
@@ -2981,7 +3151,70 @@
         ],
         "summary": "My Video",
         "tags": [
-          "kid"
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/videos/{video_id}/next": {
+      "get": {
+        "operationId": "my_next_video_api_v1_me_videos__video_id__next_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "title": "Video Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Video to play after this one (null at the end of the list, no wrap-around)",
+        "tags": [
+          "profile"
         ]
       }
     },

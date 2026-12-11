@@ -11,7 +11,8 @@ Quy tắc: mỗi phase một nhánh `phase-N-ten`, đạt hết "Xong khi" mới
 | 1 | Backend: config, DB, models, migration, `/health`, khởi tạo admin | `phase-1-backend-core` | Xong |
 | 2 | Luồng tải video (preview, worker, yt-dlp) | `phase-2-downloader` | Xong |
 | 3 | API thư viện, phát video, xác thực | `phase-3-api` | Xong |
-| 4 | Web cho con | `phase-4-web-kid` | Chưa |
+| 3.1 | Bổ sung: hồ sơ gia đình, tự phát kế tiếp (API) | `main` | Xong |
+| 4 | Web cho gia đình (chọn hồ sơ, xem, tự phát kế tiếp, nút Quản trị) | `phase-4-web` | Chưa |
 | 5 | Web quản trị + Cài đặt | `phase-5-web-admin` | Chưa |
 | 6 | Docker trên PC Windows | `phase-6-docker` | Chưa |
 | 7 | Tailscale, PWA, chạy thử, đóng băng API v1 | `phase-7-stabilize` | Chưa |

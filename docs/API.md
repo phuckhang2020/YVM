@@ -11,21 +11,26 @@ hoặc `{"detail": {"code": "<mã_lỗi>", ...}}` để app tự dịch sang ti�
 | Loại token | Lấy ở đâu | Gửi thế nào | Hạn |
 | --- | --- | --- | --- |
 | Admin | `POST /auth/admin` `{password}` | `Authorization: Bearer ...` | 7 ngày; đổi mật khẩu thì mọi token admin cũ hết hiệu lực |
-| Hồ sơ con | `POST /auth/profile/{id}` `{pin?}` | `Authorization: Bearer ...` | 90 ngày; xóa hồ sơ thì token hết hiệu lực |
+| Hồ sơ (thành viên gia đình) | `POST /auth/profile/{id}` `{pin?}` | `Authorization: Bearer ...` | 90 ngày; xóa hồ sơ thì token hết hiệu lực |
 | Media | Có sẵn trong `stream_url`, `thumb_url` | Tham số `?t=` | 12 giờ; tải lại danh sách để có link mới |
 
 Đăng nhập sai 5 lần trong 5 phút thì bị chặn tạm (`429 too_many_attempts`).
 `stream_url` và `thumb_url` là đường dẫn tương đối: client ghép với địa chỉ máy chủ.
 
-## Dành cho con (token hồ sơ)
+## Dành cho từng hồ sơ (token hồ sơ)
+
+Mỗi thành viên gia đình có một hồ sơ. Hồ sơ có `all_categories = true` (thường là bố mẹ) thấy mọi danh mục,
+kể cả danh mục tạo sau. Hồ sơ còn lại (các con) chỉ thấy danh mục được gán. Video bị ẩn thì không ai thấy.
 
 | Endpoint | Mô tả |
 | --- | --- |
 | `GET /profiles` | Danh sách hồ sơ để chọn (không cần đăng nhập) |
-| `GET /me` | Hồ sơ đang đăng nhập |
+| `GET /me` | Hồ sơ đang đăng nhập, kèm `all_categories`, `autoplay_next` |
+| `PATCH /me/preferences` `{autoplay_next}` | Tự bật hoặc tắt "Tự phát video kế tiếp" |
 | `GET /me/categories` | Danh mục được xem, kèm số video |
 | `GET /me/videos?category_id=&q=&page=&page_size=` | Video được xem, mới nhất trước; tìm kiếm không phân biệt dấu |
 | `GET /me/videos/{id}` | Chi tiết + `stream_url` |
+| `GET /me/videos/{id}/next?category_id=` | Video kế tiếp trong cùng danh mục; `{"next": null}` khi hết danh sách (không quay vòng) |
 | `GET /me/continue` | Video đang xem dở |
 | `GET /me/history` | Lịch sử xem |
 | `PUT /me/progress/{id}` `{position_sec, completed?}` | Lưu vị trí; tự đánh dấu xem xong khi đạt 95% |
@@ -49,7 +54,7 @@ hoặc `{"detail": {"code": "<mã_lỗi>", ...}}` để app tự dịch sang ti�
 | `GET /admin/videos?q=&category_id=&hidden=` | Toàn bộ thư viện |
 | `GET`, `PATCH`, `DELETE /admin/videos/{id}` | Xem, sửa (tiêu đề, ẩn, danh mục), xóa cả file |
 | `GET`, `POST /admin/categories` · `PATCH`, `DELETE /admin/categories/{id}` | Danh mục |
-| `GET`, `POST /admin/profiles` · `PATCH`, `DELETE /admin/profiles/{id}` | Hồ sơ con, PIN, danh mục được xem |
+| `GET`, `POST /admin/profiles` · `PATCH`, `DELETE /admin/profiles/{id}` | Hồ sơ thành viên: PIN, xem tất cả hoặc danh mục được gán, tự phát kế tiếp |
 | `GET /admin/system` | Dung lượng đĩa, phiên bản yt-dlp, số job |
 | `GET`, `PATCH /admin/settings` | Chất lượng mặc định, ngưỡng dung lượng |
 | `POST /admin/password` | Đổi mật khẩu admin |

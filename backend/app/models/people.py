@@ -15,7 +15,11 @@ profile_categories = Table(
 
 
 class Profile(Base):
-    """A child's profile. Each profile only sees videos in its assigned categories."""
+    """A family member's profile (parent or child).
+
+    all_categories=True: sees every category, including ones created later (adults).
+    Otherwise: sees only videos in the categories assigned below (children).
+    """
 
     __tablename__ = "profiles"
 
@@ -23,6 +27,8 @@ class Profile(Base):
     name: Mapped[str] = mapped_column(String(100))
     avatar: Mapped[str | None] = mapped_column(String(100))
     pin_hash: Mapped[str | None] = mapped_column(String(200))
+    all_categories: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    autoplay_next: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     categories: Mapped[list[Category]] = relationship(secondary=profile_categories)

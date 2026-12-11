@@ -17,6 +17,9 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 | Web | React + Vite + TypeScript + Tailwind, client sinh từ OpenAPI | Kiểu dữ liệu khớp backend |
 | iOS | SwiftUI, iOS 15+, XcodeGen, GitHub Actions (macOS) build IPA chưa ký, ký bằng eSign | Làm việc từ Windows |
 | Vai trò app iOS | Chỉ để xem; quản trị chỉ trên web | Thu nhỏ phạm vi |
+| Người dùng | Cả gia đình, mỗi người một hồ sơ; hồ sơ người lớn bật "Xem tất cả danh mục" | Bố mẹ không phải gán từng danh mục; danh mục mới tự hiện |
+| Tự phát video kế tiếp | Cài đặt riêng từng hồ sơ, mặc định tắt; chỉ trong cùng danh mục, hết danh sách thì dừng | Tránh xem liên tục không ngừng như YouTube |
+| Lối vào quản trị | Nút "Quản trị" luôn hiện trên web, bấm vào phải nhập mật khẩu admin | Thuận tiện cho bố mẹ, con vẫn không vào được |
 | Truy cập | LAN + ngoài nhà qua Tailscale (`tailscale serve`, HTTPS) | Không mở cổng router; HTTPS tránh lỗi ATS |
 | Triển khai | Docker Compose trên PC Windows | Giống Immich đang chạy |
 | JS runtime cho yt-dlp | Deno trong Docker image | yt-dlp từ 2025.11 cần JS runtime để tải YouTube ổn định |
@@ -30,9 +33,10 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 | --- | --- |
 | Ổ lưu trữ | `C:\YVM\media` (video), `C:\YVM\data` (DB, cookies) |
 | Ngưỡng dung lượng | Ngừng tải khi ổ còn dưới 30 GB (ổ C là ổ hệ thống) |
-| Hồ sơ các con | Tạo sau trong trang quản trị (Phase 5) |
+| Hồ sơ | Tạo sau trong trang quản trị (Phase 5), cho cả bố mẹ và các con |
 | Truy cập | Cả LAN và ngoài nhà (Phase 7) |
 
 ## Lịch sử thay đổi
 
 - 2026-12-11: Tạo tài liệu.
+- 2026-12-11: Mở rộng thành web cho cả gia đình (hồ sơ "Xem tất cả danh mục"), thêm tự phát video kế tiếp và nút lối tắt vào quản trị. Migration 0003.

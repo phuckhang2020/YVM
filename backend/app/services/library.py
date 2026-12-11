@@ -1,9 +1,9 @@
-"""The one place that decides which videos a child's profile may see.
+"""The one place that decides which videos a profile may see.
 
 A video is visible to a profile when ALL of these hold:
 - video.hidden is False
 - video.status is READY
-- the video is in at least one category assigned to the profile
+- the profile has all_categories=True, OR the video is in at least one category assigned to it
 Web and iOS both go through these functions.
 """
 
@@ -15,13 +15,14 @@ from sqlalchemy import Select, and_, func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.models import Video, VideoStatus, profile_categories, video_categories
+from app.models import Category, Profile, Video, VideoStatus, profile_categories, video_categories
 from app.services.text import normalize_search
 
 API_PREFIX = "/api/v1"
+VIDEO_ORDER = (Video.added_at.desc(), Video.id.desc())
 
 
-def visible_video_ids(profile_id: int) -> Select:
+def _assigned_video_ids(profile_id: int) -> Select:
     return (
         select(video_categories.c.video_id)
         .join(profile_categories, profile_categories.c.category_id == video_categories.c.category_id)
@@ -29,25 +30,48 @@ def visible_video_ids(profile_id: int) -> Select:
     )
 
 
-def _visible_conditions(profile_id: int):
-    return (
-        Video.hidden.is_(False),
-        Video.status == VideoStatus.READY,
-        Video.id.in_(visible_video_ids(profile_id)),
-    )
+def _visible_conditions(profile: Profile):
+    conds = [Video.hidden.is_(False), Video.status == VideoStatus.READY]
+    if not profile.all_categories:
+        conds.append(Video.id.in_(_assigned_video_ids(profile.id)))
+    return conds
 
 
-def visible_videos(profile_id: int) -> Select:
-    return select(Video).where(*_visible_conditions(profile_id))
+def visible_videos(profile: Profile) -> Select:
+    return select(Video).where(*_visible_conditions(profile))
 
 
-def visible_ids(profile_id: int) -> Select:
+def visible_ids(profile: Profile) -> Select:
     """Ids of every video the profile may see (use inside IN (...))."""
-    return select(Video.id).where(*_visible_conditions(profile_id))
+    return select(Video.id).where(*_visible_conditions(profile))
 
 
-def get_visible_video(session: Session, profile_id: int, video_id: int) -> Video | None:
-    return session.scalar(visible_videos(profile_id).where(Video.id == video_id))
+def get_visible_video(session: Session, profile: Profile, video_id: int) -> Video | None:
+    return session.scalar(visible_videos(profile).where(Video.id == video_id))
+
+
+def allowed_categories(session: Session, profile: Profile) -> list[Category]:
+    if profile.all_categories:
+        cats = list(session.scalars(select(Category)))
+    else:
+        cats = list(profile.categories)
+    return sorted(cats, key=lambda c: (c.sort_order, c.name))
+
+
+def next_video(session: Session, profile: Profile, current: Video, category_id: int | None) -> Video | None:
+    """The video after `current` in the same list the profile sees (newest first).
+
+    The list is the given category (if the profile may see it and the video is in it),
+    otherwise the video's first visible category. Returns None at the end: no wrap-around,
+    so autoplay always stops.
+    """
+    allowed = {c.id for c in allowed_categories(session, profile)}
+    video_cats = [c for c in sorted(current.categories, key=lambda c: (c.sort_order, c.name)) if c.id in allowed]
+    if category_id is None or category_id not in {c.id for c in video_cats}:
+        category_id = video_cats[0].id if video_cats else None
+    stmt = apply_category(visible_videos(profile), category_id)
+    after = (Video.added_at < current.added_at) | ((Video.added_at == current.added_at) & (Video.id < current.id))
+    return session.scalar(stmt.where(after).order_by(*VIDEO_ORDER).limit(1))
 
 
 def apply_search(stmt: Select, q: str | None) -> Select:

@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import FileResponse
 
 from app.api.deps import DbSession, MediaDep
-from app.models import Video
+from app.models import Profile, Video
 from app.services.library import get_visible_video, thumb_file, video_file
 from app.services.security import Principal
 
@@ -15,7 +15,10 @@ router = APIRouter(prefix="/media", tags=["media"])
 
 
 def _video_for(session, principal: Principal, video_id: int) -> Video:
-    video = session.get(Video, video_id) if principal.is_admin else get_visible_video(session, principal.profile_id, video_id)
+    if principal.is_admin:
+        video = session.get(Video, video_id)
+    else:
+        video = get_visible_video(session, session.get(Profile, principal.profile_id), video_id)
     if video is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="video_not_found")
     return video

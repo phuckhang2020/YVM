@@ -34,6 +34,8 @@ def create_profile(body: ProfileIn, _: AdminDep, session: DbSession):
         name=body.name,
         avatar=body.avatar,
         pin_hash=hash_secret(body.pin) if body.pin else None,
+        all_categories=body.all_categories,
+        autoplay_next=body.autoplay_next,
         categories=_categories(session, body.category_ids),
     )
     session.add(p)
@@ -52,6 +54,10 @@ def update_profile(profile_id: int, body: ProfilePatch, _: AdminDep, session: Db
         p.pin_hash = None
     elif body.pin is not None:
         p.pin_hash = hash_secret(body.pin)
+    if body.all_categories is not None:
+        p.all_categories = body.all_categories
+    if body.autoplay_next is not None:
+        p.autoplay_next = body.autoplay_next
     if body.category_ids is not None:
         p.categories = _categories(session, body.category_ids)
     session.commit()

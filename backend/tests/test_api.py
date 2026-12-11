@@ -315,3 +315,64 @@ def test_unexpected_error_returns_json_500_and_is_logged(settings, migrated_db, 
         token = c.post("/api/v1/auth/admin", json={"password": "parent-pass"}).json()["access_token"]
         r = c.get("/api/v1/admin/system", headers=bearer(token))
     assert r.status_code == 500 and r.json() == {"detail": "internal_error"}
+
+
+# ------------------------------------------------------- family profiles
+
+
+def test_adult_profile_sees_all_categories_including_new_ones(client, admin, library, migrated_db):
+    r = client.post("/api/v1/admin/profiles", json={"name": "Bố", "all_categories": True}, headers=admin)
+    assert r.status_code == 201 and r.json()["all_categories"] is True
+    h = kid_headers(client, r.json()["id"])
+    assert client.get("/api/v1/me/videos", headers=h).json()["total"] == 3
+
+    music = client.post("/api/v1/admin/categories", json={"name": "Âm nhạc"}, headers=admin).json()
+    _download(client, admin, migrated_db, ["fffffffffff"], [music["id"]])
+    slugs = [c["slug"] for c in client.get("/api/v1/me/categories", headers=h).json()]
+    assert "am-nhac" in slugs
+    assert client.get("/api/v1/me/videos", headers=h).json()["total"] == 4
+
+    # hidden videos stay hidden even for adults
+    vid = video_id(client, admin, A)
+    client.patch(f"/api/v1/admin/videos/{vid}", json={"hidden": True}, headers=admin)
+    assert client.get("/api/v1/me/videos", headers=h).json()["total"] == 3
+
+
+def test_me_and_autoplay_preference(client, admin, library):
+    pid = library["kid1"]["id"]
+    h = kid_headers(client, pid)
+    me = client.get("/api/v1/me", headers=h).json()
+    assert me["autoplay_next"] is False and me["all_categories"] is False
+
+    r = client.patch("/api/v1/me/preferences", json={"autoplay_next": True}, headers=h)
+    assert r.json()["autoplay_next"] is True
+    admin_view = next(p for p in client.get("/api/v1/admin/profiles", headers=admin).json() if p["id"] == pid)
+    assert admin_view["autoplay_next"] is True
+
+    client.patch(f"/api/v1/admin/profiles/{pid}", json={"autoplay_next": False}, headers=admin)
+    assert client.get("/api/v1/me", headers=h).json()["autoplay_next"] is False
+    assert client.patch("/api/v1/me/preferences", json={"autoplay_next": True}, headers=admin).status_code == 403
+
+
+def test_next_video_follows_list_and_stops_at_end(client, admin, library):
+    """Cartoon list for kid1, newest first: C, A. After C comes A; after A comes nothing."""
+    h1 = kid_headers(client, library["kid1"]["id"])
+    cartoon = library["cartoon"]["id"]
+    order = [v["id"] for v in client.get("/api/v1/me/videos", params={"category_id": cartoon}, headers=h1).json()["items"]]
+    vid_a, vid_c = video_id(client, admin, A), video_id(client, admin, C)
+    assert order == [vid_c, vid_a]
+
+    nxt = client.get(f"/api/v1/me/videos/{vid_c}/next", params={"category_id": cartoon}, headers=h1).json()["next"]
+    assert nxt["id"] == vid_a and nxt["thumb_url"].startswith(f"/api/v1/media/{vid_a}/thumb?t=")
+    end = client.get(f"/api/v1/me/videos/{vid_a}/next", params={"category_id": cartoon}, headers=h1).json()
+    assert end == {"next": None}
+
+
+def test_next_video_never_leaves_allowed_categories(client, admin, library):
+    """C is in both categories. kid1 asking for 'science' (not allowed) falls back to cartoon."""
+    h1 = kid_headers(client, library["kid1"]["id"])
+    vid_a, vid_c = video_id(client, admin, A), video_id(client, admin, C)
+    r = client.get(f"/api/v1/me/videos/{vid_c}/next", params={"category_id": library["science"]["id"]}, headers=h1)
+    assert r.json()["next"]["id"] == vid_a  # B (science only) is never offered to kid1
+    vid_b = video_id(client, admin, B)
+    assert client.get(f"/api/v1/me/videos/{vid_b}/next", headers=h1).status_code == 404

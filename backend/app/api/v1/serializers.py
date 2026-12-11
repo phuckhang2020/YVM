@@ -87,6 +87,8 @@ def admin_profile(p: Profile) -> AdminProfile:
         name=p.name,
         avatar=p.avatar,
         has_pin=p.pin_hash is not None,
+        all_categories=p.all_categories,
+        autoplay_next=p.autoplay_next,
         category_ids=sorted(c.id for c in p.categories),
         created_at=p.created_at,
     )

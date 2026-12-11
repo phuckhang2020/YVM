@@ -37,6 +37,15 @@ class ProfilePublic(_Out):
     has_pin: bool
 
 
+class MeOut(ProfilePublic):
+    all_categories: bool
+    autoplay_next: bool
+
+
+class PreferencesPatch(BaseModel):
+    autoplay_next: bool | None = None
+
+
 class ProfileLogin(BaseModel):
     pin: str | None = None
 
@@ -94,6 +103,12 @@ class VideoDetail(VideoCard):
     height: int | None
     stream_url: str
     categories: list[CategoryOut]
+
+
+class NextVideoOut(BaseModel):
+    """next is null at the end of the list: autoplay stops there."""
+
+    next: VideoCard | None
 
 
 class ProgressIn(BaseModel):
@@ -204,6 +219,8 @@ class AdminProfile(BaseModel):
     name: str
     avatar: str | None
     has_pin: bool
+    all_categories: bool
+    autoplay_next: bool
     category_ids: list[int]
     created_at: datetime
 
@@ -212,6 +229,8 @@ class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     avatar: str | None = Field(default=None, max_length=100)
     pin: str | None = None
+    all_categories: bool = False
+    autoplay_next: bool = False
     category_ids: list[int] = []
 
     _p = field_validator("pin")(_check_pin)
@@ -222,6 +241,8 @@ class ProfilePatch(BaseModel):
     avatar: str | None = Field(default=None, max_length=100)
     pin: str | None = Field(default=None, description="Set a new PIN")
     clear_pin: bool = False
+    all_categories: bool | None = None
+    autoplay_next: bool | None = None
     category_ids: list[int] | None = None
 
     _p = field_validator("pin")(_check_pin)
