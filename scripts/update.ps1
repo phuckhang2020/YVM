@@ -5,20 +5,27 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File C:\YVM\app\scripts\update.ps1
 #>
-$ErrorActionPreference = "Stop"
+
+# git and docker print progress on stderr. In Windows PowerShell 5.1, "Stop" would turn that
+# into a terminating error, so check exit codes instead.
+$ErrorActionPreference = "Continue"
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
 
-Write-Host "== Lay code moi nhat" -ForegroundColor Cyan
-git pull --ff-only
+function Run([string]$title, [scriptblock]$cmd) {
+    Write-Host "== $title" -ForegroundColor Cyan
+    & $cmd 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "LOI o buoc: $title (ma $LASTEXITCODE)" -ForegroundColor Red
+        exit 1
+    }
+}
 
-Write-Host "== Build lai va khoi dong (co the mat vai phut)" -ForegroundColor Cyan
-# --pull: lay ban Python/Node/Deno moi; pip trong Dockerfile luon cai yt-dlp moi nhat
-docker compose build --pull
-docker compose up -d
-
-Write-Host "== Don image cu" -ForegroundColor Cyan
-docker image prune -f | Out-Null
+Run "Lay code moi nhat" { git pull --ff-only }
+# --pull: newest Python/Node/Deno base images; pip in the Dockerfile always installs the newest yt-dlp
+Run "Build lai image (co the mat vai phut)" { docker compose build --pull }
+Run "Khoi dong lai" { docker compose up -d }
+Run "Don image cu" { docker image prune -f }
 
 Write-Host "== Kiem tra" -ForegroundColor Cyan
 for ($i = 0; $i -lt 30; $i++) {
