@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { adminApi, errorMessage, unwrap, type Category, type Preview } from "../../api/client";
 import { formatDuration } from "../../lib/format";
-import { Badge, Button, CATEGORY_COLORS, Card, CategoryPicker, Field, PageTitle, QUALITY_LABELS, inputClass, useToast } from "./kit";
+import { Badge, Button, CATEGORY_COLORS, Card, CategoryPicker, Field, PageTitle, inputClass, qualityLabel, useToast } from "./kit";
+import { useI18n } from "../../i18n";
 
 export default function AddVideos() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();
   const [url, setUrl] = useState("");
@@ -79,7 +81,7 @@ export default function AddVideos() {
           },
         }),
       );
-      toast(`Đã thêm ${jobs.length} video vào hàng đợi tải`);
+      toast(t("add.queued", { n: jobs.length }));
       navigate("/admin/downloads");
     } catch (err) {
       toast(errorMessage(err), "error");
@@ -93,10 +95,10 @@ export default function AddVideos() {
 
   return (
     <>
-      <PageTitle title="Thêm video" />
+      <PageTitle title={t("admin.addVideo")} />
       <Card>
         <form onSubmit={runPreview}>
-          <Field label="Link YouTube" hint="Dán link một video, hoặc link trang playlist để chọn từng video trong đó.">
+          <Field label={t("add.link")} hint={t("add.linkHint")}>
             <div className="flex gap-2">
               <input
                 value={url}
@@ -108,7 +110,7 @@ export default function AddVideos() {
                 className={inputClass}
               />
               <Button type="submit" variant="primary" disabled={!url.trim() || busy === "preview"} className="shrink-0">
-                {busy === "preview" ? "Đang đọc..." : "Xem trước"}
+                {busy === "preview" ? t("add.reading") : t("add.preview")}
               </Button>
             </div>
           </Field>
@@ -121,9 +123,9 @@ export default function AddVideos() {
           <Card className="mt-4">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="line-clamp-2 font-semibold">{preview.kind === "playlist" ? `Playlist: ${preview.title}` : "Video"}</h2>
+                <h2 className="line-clamp-2 font-semibold">{preview.kind === "playlist" ? t("add.playlist", { title: preview.title }) : t("add.video")}</h2>
                 <p className="text-sm text-muted">
-                  Đã chọn {selected.length}/{preview.items.length}
+                  {t("add.selected", { n: selected.length, total: preview.items.length })}
                 </p>
               </div>
               {preview.kind === "playlist" && (
@@ -131,7 +133,7 @@ export default function AddVideos() {
                   className="shrink-0 rounded-lg bg-surface-2 px-3 py-1.5 text-sm font-medium hover:bg-line"
                   onClick={() => setSelected(selected.length === allIds.length ? [] : allIds)}
                 >
-                  {selected.length === allIds.length ? "Bỏ chọn hết" : "Chọn hết"}
+                  {selected.length === allIds.length ? t("add.selectNone") : t("add.selectAll")}
                 </button>
               )}
             </div>
@@ -156,7 +158,7 @@ export default function AddVideos() {
                       <p className="mt-0.5 truncate text-xs text-muted">{item.channel_name}</p>
                       {item.in_library && (
                         <span className="mt-1 inline-block">
-                          <Badge tone="green">Đã có trong thư viện</Badge>
+                          <Badge tone="green">{t("add.inLibrary")}</Badge>
                         </span>
                       )}
                     </div>
@@ -169,11 +171,11 @@ export default function AddVideos() {
           <Card className="mt-4">
             <Field
               group
-              label="Danh mục"
+              label={t("common.categories")}
               hint={
                 categoryIds.length === 0
-                  ? "Chưa chọn danh mục: chỉ hồ sơ bật \"Xem tất cả danh mục\" mới thấy video này."
-                  : "Video đã có trong thư viện sẽ được gán thêm các danh mục này, không tải lại."
+                  ? t("add.noCategoryHint")
+                  : t("add.categoryHint")
               }
             >
               <CategoryPicker categories={categories} value={categoryIds} onChange={setCategoryIds} />
@@ -183,24 +185,24 @@ export default function AddVideos() {
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void addCategory())}
-                placeholder="Tạo danh mục mới"
+                placeholder={t("add.newCategory")}
                 className={`${inputClass} py-2 text-sm`}
               />
               <Button onClick={addCategory} disabled={!newCategory.trim() || busy === "category"} className="shrink-0">
-                Thêm
+                {t("common.add")}
               </Button>
             </div>
-            <Field label="Chất lượng" hint="Video gốc thấp hơn thì tự lấy mức cao nhất có sẵn.">
+            <Field label={t("add.quality")} hint={t("add.qualityHint")}>
               <select value={quality} onChange={(e) => setQuality(Number(e.target.value))} className={inputClass}>
                 {qualities.map((q) => (
                   <option key={q} value={q}>
-                    {QUALITY_LABELS[q] ?? `${q}p`}
+                    {qualityLabel(q)}
                   </option>
                 ))}
               </select>
             </Field>
             <Button variant="primary" className="w-full py-3 text-base" disabled={selected.length === 0 || busy === "download"} onClick={download}>
-              {busy === "download" ? "Đang thêm..." : `Tải ${selected.length} video`}
+              {busy === "download" ? t("add.adding") : t("add.download", { n: selected.length })}
             </Button>
           </Card>
         </>
@@ -208,8 +210,10 @@ export default function AddVideos() {
 
       {!preview && (
         <p className="mt-6 text-sm text-muted">
-          Mẹo: trên iPhone, mở video trong app YouTube, bấm Chia sẻ rồi Sao chép liên kết, sau đó dán vào đây. Các video đã thêm nằm
-          trong <Link to="/admin/downloads" className="text-fg underline">Hàng đợi tải</Link>.
+          {t("add.tip")}{" "}
+          <Link to="/admin/downloads" className="text-fg underline">
+            {t("admin.downloads")}
+          </Link>
         </p>
       )}
     </>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import type { VideoCard as Card } from "../api/client";
 import { formatDuration, watchedFraction } from "../lib/format";
+import { useI18n } from "../i18n";
 
 function watchHref(video: Card, categoryId?: number) {
   return categoryId ? `/watch/${video.id}?c=${categoryId}` : `/watch/${video.id}`;
@@ -59,6 +60,7 @@ export function VideoRow({
   categoryId?: number;
   moreHref?: string;
 }) {
+  const { t } = useI18n();
   if (videos.length === 0) return null;
   return (
     <section className="mb-9">
@@ -66,7 +68,7 @@ export function VideoRow({
         <h2 className="text-xl font-bold">{title}</h2>
         {moreHref && (
           <Link to={moreHref} className="text-sm font-medium text-muted hover:text-fg">
-            Xem tất cả
+            {t("common.seeAll")}
           </Link>
         )}
       </div>

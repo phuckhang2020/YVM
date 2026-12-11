@@ -6,6 +6,7 @@
  * - admin token:   sessionStorage only, so closing the tab signs the admin out.
  */
 import createClient, { type Middleware } from "openapi-fetch";
+import { translate, type MessageKey } from "../i18n";
 import type { components, paths } from "./schema";
 
 export type Schemas = components["schemas"];
@@ -83,26 +84,11 @@ adminApi.use(authMiddleware("admin"));
 
 // ------------------------------------------------------------------ errors
 
-const MESSAGES: Record<string, string> = {
-  invalid_pin: "Mã PIN chưa đúng.",
-  invalid_password: "Mật khẩu chưa đúng.",
-  too_many_attempts: "Nhập sai quá nhiều lần. Đợi 5 phút rồi thử lại.",
-  admin_password_not_set: "Chưa đặt mật khẩu quản trị trên máy chủ.",
-  profile_not_found: "Hồ sơ không còn tồn tại.",
-  video_not_found: "Không tìm thấy video này.",
-  not_authenticated: "Cần đăng nhập lại.",
-  invalid_token: "Phiên đăng nhập đã hết hạn.",
-  token_revoked: "Phiên đăng nhập đã hết hạn.",
-  internal_error: "Máy chủ gặp lỗi. Thử lại sau.",
-  preview_failed: "Không đọc được video từ link này.",
-  invalid_items: "Có link không phải video YouTube.",
-  unknown_categories: "Danh mục không còn tồn tại, tải lại trang.",
-  slug_already_exists: "Đã có danh mục trùng tên.",
-  only_failed_jobs_can_retry: "Chỉ thử lại được video tải lỗi.",
-  job_is_running: "Video đang tải, chưa xóa được.",
-  job_not_found: "Không tìm thấy mục tải này.",
-  category_not_found: "Danh mục không còn tồn tại.",
-};
+function knownError(code: string): string | undefined {
+  const key = `err.${code}` as MessageKey;
+  const text = translate(key);
+  return text === key ? undefined : text;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -116,8 +102,8 @@ export class ApiError extends Error {
 
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
-  if (err instanceof TypeError) return "Không kết nối được máy chủ. Kiểm tra PC đang bật và cùng mạng.";
-  return "Có lỗi xảy ra. Thử lại sau.";
+  if (err instanceof TypeError) return translate("err.network");
+  return translate("err.generic");
 }
 
 /** Turn an openapi-fetch result into data or a friendly ApiError. */
@@ -132,8 +118,8 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
     const m = (detail as { message?: unknown }).message;
     if (typeof m === "string") message = m;
   }
-  let text = MESSAGES[code] ?? message ?? `Lỗi ${result.response.status}`;
+  let text = knownError(code) ?? message ?? translate("err.status", { status: result.response.status });
   if (code === "preview_failed" && message) text = `${text} (${message})`;
-  if (result.response.status === 422 && code === "unknown") text = "Dữ liệu nhập chưa hợp lệ.";
+  if (result.response.status === 422 && code === "unknown") text = translate("err.invalidInput");
   throw new ApiError(result.response.status, code, text);
 }

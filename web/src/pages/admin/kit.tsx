@@ -2,10 +2,13 @@
 import { createContext, useCallback, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Category } from "../../api/client";
 import { Modal } from "../../components/ui";
+import { translate, useI18n, type MessageKey } from "../../i18n";
 
 export const CATEGORY_COLORS = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#12a594", "#0090ff", "#6e56cf", "#d6409f", "#8d8d8d"];
 export const AVATAR_EMOJIS = ["👨", "👩", "👦", "👧", "👶", "👴", "👵", "🐰", "🦖", "🐻", "🐼", "🦊", "🐱", "🐶", "🦁", "🐸", "🐵", "🦄", "🐙", "🚀"];
-export const QUALITY_LABELS: Record<number, string> = { 360: "360p (nhẹ)", 480: "480p", 720: "720p (khuyên dùng)", 1080: "1080p (nặng)" };
+export function qualityLabel(q: number): string {
+  return [360, 480, 720, 1080].includes(q) ? translate(`quality.${q}` as MessageKey) : `${q}p`;
+}
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 const VARIANTS: Record<Variant, string> = {
@@ -88,8 +91,9 @@ export function CategoryPicker({
   onChange: (ids: number[]) => void;
   disabled?: boolean;
 }) {
+  const { t } = useI18n();
   const toggle = (id: number) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
-  if (categories.length === 0) return <p className="text-sm text-muted">Chưa có danh mục nào.</p>;
+  if (categories.length === 0) return <p className="text-sm text-muted">{t("cat.none")}</p>;
   return (
     <div className={`flex flex-wrap gap-2 ${disabled ? "pointer-events-none opacity-40" : ""}`}>
       {categories.map((c) => {
@@ -130,12 +134,13 @@ export function ConfirmDialog({
   onClose: () => void;
   busy?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <div className="mb-6 text-sm text-muted">{message}</div>
       <div className="flex gap-3">
         <Button className="flex-1" onClick={onClose}>
-          Không
+          {t("common.no")}
         </Button>
         <Button className="flex-1" variant="primary" onClick={onConfirm} disabled={busy}>
           {confirmLabel}

@@ -3,9 +3,11 @@ import { useNavigate } from "react-router";
 import { adminApi, errorMessage, publicApi, tokens, unwrap } from "../../api/client";
 import { ErrorBox, Spinner } from "../../components/ui";
 import { useAsync } from "../../lib/useAsync";
-import { Button, Card, Field, PageTitle, QUALITY_LABELS, formatBytes, inputClass, useToast } from "./kit";
+import { Button, Card, Field, PageTitle, formatBytes, inputClass, qualityLabel, useToast } from "./kit";
+import { useI18n, type Lang } from "../../i18n";
 
 export default function Settings() {
+  const { t, setLang } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
   const data = useAsync(async () => {
@@ -18,6 +20,7 @@ export default function Settings() {
   }, []);
   const [quality, setQuality] = useState(720);
   const [minFree, setMinFree] = useState(30);
+  const [timezone, setTimezone] = useState("");
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ current: "", next: "", again: "" });
   const [pwError, setPwError] = useState<string>();
@@ -26,24 +29,25 @@ export default function Settings() {
     if (!data.data) return;
     setQuality(data.data.settings.default_quality);
     setMinFree(data.data.settings.min_free_gb);
+    setTimezone(data.data.settings.timezone);
   }, [data.data]);
 
   if (data.loading && !data.data) return <Spinner />;
   if (data.error) return <ErrorBox error={data.error} onRetry={data.reload} />;
   const { settings, system, health } = data.data!;
   const tools = [
-    { name: "ffmpeg", ok: health.tools.ffmpeg, detail: health.tools.ffmpeg ? "có" : "thiếu", why: "ghép hình và tiếng thành MP4" },
-    { name: "Deno", ok: !!health.tools.deno, detail: health.tools.deno ?? "thiếu", why: "giải kiểm tra JavaScript của YouTube" },
-    { name: "yt-dlp-ejs", ok: !!health.tools.yt_dlp_ejs, detail: health.tools.yt_dlp_ejs ?? "thiếu", why: "đi kèm Deno" },
-    { name: "yt-dlp", ok: !!health.yt_dlp_version, detail: health.yt_dlp_version ?? "thiếu", why: "tải video" },
+    { name: "ffmpeg", ok: health.tools.ffmpeg, detail: health.tools.ffmpeg ? t("set.tool.yes") : t("set.tool.missing"), why: t("set.tool.ffmpeg") },
+    { name: "Deno", ok: !!health.tools.deno, detail: health.tools.deno ?? t("set.tool.missing"), why: t("set.tool.deno") },
+    { name: "yt-dlp-ejs", ok: !!health.tools.yt_dlp_ejs, detail: health.tools.yt_dlp_ejs ?? t("set.tool.missing"), why: t("set.tool.ejs") },
+    { name: "yt-dlp", ok: !!health.yt_dlp_version, detail: health.yt_dlp_version ?? t("set.tool.missing"), why: t("set.tool.ytdlp") },
   ];
 
   const saveSettings = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      unwrap(await adminApi.PATCH("/api/v1/admin/settings", { body: { default_quality: quality, min_free_gb: minFree } }));
-      toast("Đã lưu cài đặt");
+      unwrap(await adminApi.PATCH("/api/v1/admin/settings", { body: { default_quality: quality, min_free_gb: minFree, timezone: timezone.trim() } }));
+      toast(t("set.savedToast"));
       data.reload();
     } catch (err) {
       toast(errorMessage(err), "error");
@@ -55,14 +59,14 @@ export default function Settings() {
   const changePassword = async (e: FormEvent) => {
     e.preventDefault();
     setPwError(undefined);
-    if (pw.next.length < 8) return setPwError("Mật khẩu mới cần ít nhất 8 ký tự.");
-    if (pw.next !== pw.again) return setPwError("Hai lần nhập mật khẩu mới chưa khớp.");
+    if (pw.next.length < 8) return setPwError(t("set.pwTooShort"));
+    if (pw.next !== pw.again) return setPwError(t("set.pwMismatch"));
     setBusy(true);
     try {
       const r = await adminApi.POST("/api/v1/admin/password", { body: { current_password: pw.current, new_password: pw.next } });
       if (!r.response.ok) unwrap(r);
       tokens.setAdmin(null);
-      toast("Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.");
+      toast(t("set.pwChanged"));
       navigate("/");
     } catch (err) {
       setPwError(errorMessage(err));
@@ -71,52 +75,79 @@ export default function Settings() {
     }
   };
 
+  const changeLanguage = async (next: Lang) => {
+    setLang(next);
+    try {
+      unwrap(await adminApi.PATCH("/api/v1/admin/settings", { body: { language: next } }));
+      data.reload();
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    }
+  };
+
   const usedPct = Math.round(((system.disk_total_gb - system.disk_free_gb) / system.disk_total_gb) * 100);
 
   return (
     <>
-      <PageTitle title="Cài đặt" />
+      <PageTitle title={t("admin.settings")} />
 
       <Card className="mb-4">
-        <h2 className="mb-3 font-semibold">Ổ lưu trữ</h2>
+        <h2 className="mb-4 font-semibold">{t("set.general")}</h2>
+        <Field label={t("set.language")} hint={t("set.languageHint")}>
+          <select value={settings.language} onChange={(e) => changeLanguage(e.target.value as Lang)} className={inputClass}>
+            {settings.allowed_languages.map((l) => (
+              <option key={l} value={l}>
+                {l === "vi" ? "Tiếng Việt" : "English"}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </Card>
+
+      <Card className="mb-4">
+        <h2 className="mb-3 font-semibold">{t("set.storage")}</h2>
         <div className="mb-2 h-2.5 overflow-hidden rounded-full bg-surface-2">
           <div className={`h-full ${system.disk_free_gb < settings.min_free_gb ? "bg-accent" : "bg-[#30a46c]"}`} style={{ width: `${usedPct}%` }} />
         </div>
         <p className="text-sm text-muted">
-          Còn trống {system.disk_free_gb} GB trên {system.disk_total_gb} GB · thư viện chiếm {formatBytes(system.library_size_bytes)} (
-          {system.video_count} video)
+          {t("set.storageLine", {
+            free: system.disk_free_gb,
+            total: system.disk_total_gb,
+            size: formatBytes(system.library_size_bytes),
+            n: system.video_count,
+          })}
         </p>
       </Card>
 
       <Card className="mb-4">
-        <h2 className="mb-3 font-semibold">Thành phần tải video</h2>
+        <h2 className="mb-3 font-semibold">{t("set.tools")}</h2>
         <ul className="space-y-2 text-sm">
-          {tools.map((t) => (
-            <li key={t.name} className="flex items-center gap-3">
-              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${t.ok ? "bg-[#30a46c] text-white" : "bg-accent text-white"}`}>
-                {t.ok ? "✓" : "!"}
+          {tools.map((tool) => (
+            <li key={tool.name} className="flex items-center gap-3">
+              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${tool.ok ? "bg-[#30a46c] text-white" : "bg-accent text-white"}`}>
+                {tool.ok ? "✓" : "!"}
               </span>
-              <span className="font-medium">{t.name}</span>
-              <span className="text-muted">{t.detail}</span>
-              <span className="ml-auto hidden text-xs text-muted sm:inline">{t.why}</span>
+              <span className="font-medium">{tool.name}</span>
+              <span className="text-muted">{tool.detail}</span>
+              <span className="ml-auto hidden text-xs text-muted sm:inline">{tool.why}</span>
             </li>
           ))}
         </ul>
       </Card>
 
       <Card className="mb-4">
-        <h2 className="mb-4 font-semibold">Tải video</h2>
+        <h2 className="mb-4 font-semibold">{t("set.downloads")}</h2>
         <form onSubmit={saveSettings}>
-          <Field label="Chất lượng mặc định" hint="Khi thêm video vẫn chọn lại được cho từng lần.">
+          <Field label={t("set.defaultQuality")} hint={t("set.defaultQualityHint")}>
             <select value={quality} onChange={(e) => setQuality(Number(e.target.value))} className={inputClass}>
               {settings.allowed_qualities.map((q) => (
                 <option key={q} value={q}>
-                  {QUALITY_LABELS[q] ?? `${q}p`}
+                  {qualityLabel(q)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Dừng tải khi ổ còn trống dưới (GB)" hint="Ổ C cũng là ổ của Windows, nên chừa khoảng 30 GB trở lên.">
+          <Field label={t("set.minFree")} hint={t("set.minFreeHint")}>
             <input
               type="number"
               min={1}
@@ -126,27 +157,30 @@ export default function Settings() {
               className={inputClass}
             />
           </Field>
+          <Field label={t("set.timezone")} hint={t("set.timezoneHint")}>
+            <input value={timezone} onChange={(e) => setTimezone(e.target.value)} placeholder="Asia/Ho_Chi_Minh" className={inputClass} />
+          </Field>
           <Button type="submit" variant="primary" disabled={busy}>
-            Lưu cài đặt
+            {t("set.save")}
           </Button>
         </form>
       </Card>
 
       <Card className="mb-4">
-        <h2 className="mb-4 font-semibold">Đổi mật khẩu quản trị</h2>
+        <h2 className="mb-4 font-semibold">{t("set.changePassword")}</h2>
         <form onSubmit={changePassword}>
-          <Field label="Mật khẩu hiện tại">
+          <Field label={t("set.currentPassword")}>
             <input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} className={inputClass} />
           </Field>
-          <Field label="Mật khẩu mới" hint="Ít nhất 8 ký tự. Các thiết bị đang đăng nhập quản trị sẽ bị thoát.">
+          <Field label={t("set.newPassword")} hint={t("set.newPasswordHint")}>
             <input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} className={inputClass} />
           </Field>
-          <Field label="Nhập lại mật khẩu mới">
+          <Field label={t("set.repeatPassword")}>
             <input type="password" autoComplete="new-password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} className={inputClass} />
           </Field>
           {pwError && <p className="mb-3 text-sm text-[#ff8589]">{pwError}</p>}
           <Button type="submit" disabled={busy || !pw.current || !pw.next}>
-            Đổi mật khẩu
+            {t("set.changePasswordButton")}
           </Button>
         </form>
       </Card>

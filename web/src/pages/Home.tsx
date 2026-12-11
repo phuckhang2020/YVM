@@ -4,6 +4,7 @@ import { Empty, ErrorBox, Spinner } from "../components/ui";
 import { VideoRow } from "../components/Video";
 import { useAsync } from "../lib/useAsync";
 import { useSession } from "../session";
+import { useI18n } from "../i18n";
 
 const ROW_SIZE = 12;
 
@@ -13,6 +14,7 @@ interface HomeData {
 }
 
 export default function Home() {
+  const { t, lang } = useI18n();
   const { me, categories } = useSession();
   const visible = categories.filter((c) => c.video_count > 0);
 
@@ -27,7 +29,7 @@ export default function Home() {
       ),
     ]);
     return { continueWatching: cont.items, rows };
-  }, [me?.id, visible.map((c) => c.id).join(",")]);
+  }, [me?.id, visible.map((c) => c.id).join(","), lang]);
 
   return (
     <AppShell>
@@ -36,7 +38,7 @@ export default function Home() {
       {home.error ? <ErrorBox error={home.error} onRetry={home.reload} /> : null}
       {home.data && (
         <>
-          <VideoRow title="Xem tiếp" videos={home.data.continueWatching} />
+          <VideoRow title={t("home.continue")} videos={home.data.continueWatching} />
           {home.data.rows.map(({ category, videos }) => (
             <VideoRow
               key={category.id}
@@ -47,8 +49,8 @@ export default function Home() {
             />
           ))}
           {visible.length === 0 && (
-            <Empty title="Chưa có video nào">
-              Bố mẹ có thể thêm video và gán danh mục cho hồ sơ này trong trang Quản trị.
+            <Empty title={t("home.empty")}>
+              {t("home.emptyHint")}
             </Empty>
           )}
         </>

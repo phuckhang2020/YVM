@@ -8,8 +8,10 @@ import { PinPad } from "../components/PinPad";
 import { Avatar, Empty, ErrorBox, Modal, Spinner } from "../components/ui";
 import { useAsync } from "../lib/useAsync";
 import { useSession } from "../session";
+import { useI18n } from "../i18n";
 
 export default function ProfilePicker() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { refresh } = useSession();
   const profiles = useAsync(async () => unwrap(await publicApi.GET("/api/v1/profiles")), []);
@@ -51,11 +53,11 @@ export default function ProfilePicker() {
         <AdminButton />
       </header>
       <main className="flex flex-1 flex-col items-center justify-center px-6 pb-16">
-        <h1 className="mb-10 text-center text-3xl font-bold sm:text-4xl">Ai đang xem?</h1>
+        <h1 className="mb-10 text-center text-3xl font-bold sm:text-4xl">{t("picker.title")}</h1>
         {profiles.loading && <Spinner />}
         {profiles.error ? <ErrorBox error={profiles.error} onRetry={profiles.reload} /> : null}
         {profiles.data && profiles.data.length === 0 && (
-          <Empty title="Chưa có hồ sơ nào">Bấm "Quản trị" để tạo hồ sơ cho từng thành viên trong gia đình.</Empty>
+          <Empty title={t("picker.empty")}>{t("picker.emptyHint")}</Empty>
         )}
         {profiles.data && profiles.data.length > 0 && (
           <ul className="flex max-w-3xl flex-wrap justify-center gap-6 sm:gap-10">
@@ -71,7 +73,7 @@ export default function ProfilePicker() {
                   </span>
                   <span className="flex items-center gap-1.5 text-center text-lg text-muted group-hover:text-fg">
                     {p.name}
-                    {p.has_pin && <LockIcon width={14} height={14} aria-label="Có mã PIN" />}
+                    {p.has_pin && <LockIcon width={14} height={14} aria-label={t("picker.hasPin")} />}
                   </span>
                 </button>
               </li>
@@ -81,7 +83,7 @@ export default function ProfilePicker() {
         {error && !pinFor && <p className="mt-6 text-accent">{error}</p>}
       </main>
 
-      <Modal open={!!pinFor} onClose={() => setPinFor(null)} title={pinFor ? `Mã PIN của ${pinFor.name}` : ""}>
+      <Modal open={!!pinFor} onClose={() => setPinFor(null)} title={pinFor ? t("pin.title", { name: pinFor.name }) : ""}>
         {pinFor && <PinPad onSubmit={(pin) => login(pinFor, pin)} busy={busy} error={error} />}
       </Modal>
     </div>

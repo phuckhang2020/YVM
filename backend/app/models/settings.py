@@ -7,6 +7,8 @@ from app.models.base import Base
 ADMIN_PASSWORD_HASH = "admin_password_hash"
 DEFAULT_QUALITY = "default_quality"
 MIN_FREE_GB = "min_free_gb"
+LANGUAGE = "language"
+TIMEZONE = "timezone"
 
 
 class AppSetting(Base):

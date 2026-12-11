@@ -15,6 +15,7 @@ import Home from "./pages/Home";
 import { CategoryPage, HistoryPage, SearchPage } from "./pages/Lists";
 import ProfilePicker from "./pages/ProfilePicker";
 import Watch from "./pages/Watch";
+import { I18nProvider } from "./i18n";
 import { SessionProvider, useSession } from "./session";
 
 function RequireProfile({ children }: { children: ReactNode }) {
@@ -49,10 +50,12 @@ function App() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
-      <SessionProvider>
-        <App />
-      </SessionProvider>
-    </BrowserRouter>
+    <I18nProvider>
+      <BrowserRouter>
+        <SessionProvider>
+          <App />
+        </SessionProvider>
+      </BrowserRouter>
+    </I18nProvider>
   </StrictMode>,
 );

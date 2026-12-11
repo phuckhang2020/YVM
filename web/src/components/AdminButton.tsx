@@ -3,9 +3,11 @@ import { useNavigate } from "react-router";
 import { errorMessage, publicApi, tokens, unwrap } from "../api/client";
 import { ShieldIcon } from "./Icons";
 import { Modal } from "./ui";
+import { useI18n } from "../i18n";
 
 /** "Quản trị" shortcut. Always visible; opening it needs the admin password. */
 export function AdminButton({ compact = false }: { compact?: boolean }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -19,10 +21,10 @@ export function AdminButton({ compact = false }: { compact?: boolean }) {
       <button
         onClick={go}
         className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-2"
-        aria-label="Quản trị"
+        aria-label={t("common.admin")}
       >
         <ShieldIcon width={18} height={18} />
-        {!compact && <span>Quản trị</span>}
+        {!compact && <span>{t("common.admin")}</span>}
       </button>
       <AdminLoginDialog open={open} onClose={() => setOpen(false)} onSuccess={() => navigate("/admin")} />
     </>
@@ -30,6 +32,7 @@ export function AdminButton({ compact = false }: { compact?: boolean }) {
 }
 
 export function AdminLoginDialog({ open, onClose, onSuccess }: { open: boolean; onClose: () => void; onSuccess: () => void }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -53,10 +56,10 @@ export function AdminLoginDialog({ open, onClose, onSuccess }: { open: boolean; 
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Vào trang quản trị">
+    <Modal open={open} onClose={onClose} title={t("adminLogin.title")}>
       <form onSubmit={submit}>
         <label className="mb-2 block text-sm text-muted" htmlFor="admin-password">
-          Mật khẩu quản trị
+          {t("adminLogin.password")}
         </label>
         <input
           id="admin-password"
@@ -75,7 +78,7 @@ export function AdminLoginDialog({ open, onClose, onSuccess }: { open: boolean; 
           disabled={busy || !password}
           className="mt-2 w-full rounded-xl bg-accent py-3 font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
         >
-          {busy ? "Đang kiểm tra..." : "Mở quản trị"}
+          {busy ? t("adminLogin.checking") : t("adminLogin.open")}
         </button>
       </form>
     </Modal>

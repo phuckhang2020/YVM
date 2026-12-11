@@ -290,7 +290,8 @@ def test_system_and_settings(client, admin, library):
     assert sysinfo["video_count"] == 3 and sysinfo["library_size_bytes"] == 3000
     assert sysinfo["jobs"] == {"queued": 0, "running": 0, "failed": 0}
     r = client.patch("/api/v1/admin/settings", json={"default_quality": 1080, "min_free_gb": 50}, headers=admin)
-    assert r.json() == {"default_quality": 1080, "min_free_gb": 50, "allowed_qualities": [360, 480, 720, 1080]}
+    body = r.json()
+    assert (body["default_quality"], body["min_free_gb"], body["allowed_qualities"]) == (1080, 50, [360, 480, 720, 1080])
     assert client.patch("/api/v1/admin/settings", json={"default_quality": 777}, headers=admin).status_code == 422
 
 
@@ -400,3 +401,13 @@ def test_admin_media_links_work_and_expire_with_password(client, admin, library)
     assert client.get(v["thumb_url"]).status_code == 200
     client.post("/api/v1/admin/password", json={"current_password": "parent-pass", "new_password": "new-pass-123"}, headers=admin)
     assert client.get(v["thumb_url"]).status_code == 401
+
+
+def test_public_config_and_language_setting(client, admin):
+    assert client.get("/api/v1/config").json() == {"language": "vi", "timezone": "Asia/Ho_Chi_Minh", "app_version": "0.1.0"}
+    r = client.patch("/api/v1/admin/settings", json={"language": "en", "timezone": "Europe/Berlin"}, headers=admin)
+    assert r.status_code == 200 and r.json()["language"] == "en" and r.json()["timezone"] == "Europe/Berlin"
+    assert client.get("/api/v1/config").json()["language"] == "en"
+    assert client.patch("/api/v1/admin/settings", json={"language": "fr"}, headers=admin).status_code == 422
+    bad = client.patch("/api/v1/admin/settings", json={"timezone": "Mars/Base"}, headers=admin)
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "invalid_timezone"

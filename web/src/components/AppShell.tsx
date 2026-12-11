@@ -4,10 +4,12 @@ import { useSession } from "../session";
 import { AdminButton } from "./AdminButton";
 import { BackIcon, FolderIcon, HistoryIcon, HomeIcon, SearchIcon } from "./Icons";
 import { Avatar } from "./ui";
+import { useI18n } from "../i18n";
 
 export function Logo() {
+  const { t } = useI18n();
   return (
-    <Link to="/" className="flex items-center gap-1.5 font-bold tracking-tight" aria-label="YVM trang chủ">
+    <Link to="/" className="flex items-center gap-1.5 font-bold tracking-tight" aria-label={t("common.yvmHome")}>
       <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden>
         <rect width="64" height="64" rx="14" fill="#e5484d" />
         <path d="M25 14l7 7 7-7" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -20,6 +22,7 @@ export function Logo() {
 }
 
 function SearchBox({ onDone }: { onDone?: () => void }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { pathname } = useLocation();
@@ -38,12 +41,12 @@ function SearchBox({ onDone }: { onDone?: () => void }) {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Tìm video"
-        aria-label="Tìm video"
+        placeholder={t("common.searchVideo")}
+        aria-label={t("common.searchVideo")}
         autoFocus={!!onDone}
         className="min-w-0 flex-1 rounded-l-full border border-line bg-bg px-4 py-2 outline-none focus:border-[#1c62b9]"
       />
-      <button type="submit" aria-label="Tìm" className="rounded-r-full border border-l-0 border-line bg-surface-2 px-5 hover:bg-line">
+      <button type="submit" aria-label={t("common.search")} className="rounded-r-full border border-l-0 border-line bg-surface-2 px-5 hover:bg-line">
         <SearchIcon width={20} height={20} />
       </button>
     </form>
@@ -51,6 +54,7 @@ function SearchBox({ onDone }: { onDone?: () => void }) {
 }
 
 function ProfileMenu() {
+  const { t } = useI18n();
   const { me, signOut } = useSession();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -62,7 +66,7 @@ function ProfileMenu() {
   if (!me) return null;
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} aria-label={`Hồ sơ: ${me.name}`} className="rounded-full">
+      <button onClick={() => setOpen((o) => !o)} aria-label={t("shell.profileMenu", { name: me.name })} className="rounded-full">
         <Avatar id={me.id} name={me.name} avatar={me.avatar} size={34} />
       </button>
       {open && (
@@ -73,7 +77,7 @@ function ProfileMenu() {
           </div>
           <div className="my-1 border-t border-line" />
           <button onClick={signOut} className="w-full px-4 py-2.5 text-left text-sm hover:bg-line">
-            Đổi hồ sơ
+            {t("shell.switchProfile")}
           </button>
         </div>
       )}
@@ -82,19 +86,20 @@ function ProfileMenu() {
 }
 
 function SideNav() {
+  const { t } = useI18n();
   const { categories } = useSession();
   const item = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-4 rounded-xl px-3 py-2.5 text-sm ${isActive ? "bg-surface-2 font-semibold" : "hover:bg-surface"}`;
   return (
-    <nav className="hidden w-60 shrink-0 overflow-y-auto px-3 pb-6 lg:block" aria-label="Danh mục">
+    <nav className="hidden w-60 shrink-0 overflow-y-auto px-3 pb-6 lg:block" aria-label={t("common.categories")}>
       <NavLink to="/" end className={item}>
-        <HomeIcon width={20} height={20} /> Trang chủ
+        <HomeIcon width={20} height={20} /> {t("common.home")}
       </NavLink>
       <NavLink to="/history" className={item}>
-        <HistoryIcon width={20} height={20} /> Đã xem
+        <HistoryIcon width={20} height={20} /> {t("common.history")}
       </NavLink>
       <div className="my-3 border-t border-line" />
-      <p className="px-3 pb-2 text-base font-semibold">Danh mục</p>
+      <p className="px-3 pb-2 text-base font-semibold">{t("common.categories")}</p>
       {categories
         .filter((c) => c.video_count > 0)
         .map((c) => (
@@ -109,13 +114,14 @@ function SideNav() {
 
 /** Category chips for phones and tablets (the sidebar is hidden there). */
 export function CategoryChips({ activeId }: { activeId?: number }) {
+  const { t } = useI18n();
   const { categories } = useSession();
   const chip = (active: boolean) =>
     `shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium ${active ? "bg-fg text-bg" : "bg-surface-2 hover:bg-line"}`;
   return (
     <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto px-4 sm:px-6 lg:hidden">
       <Link to="/" className={chip(activeId === undefined)}>
-        Tất cả
+        {t("common.all")}
       </Link>
       {categories
         .filter((c) => c.video_count > 0)
@@ -125,20 +131,21 @@ export function CategoryChips({ activeId }: { activeId?: number }) {
           </Link>
         ))}
       <Link to="/history" className={chip(false)}>
-        Đã xem
+        {t("common.history")}
       </Link>
     </div>
   );
 }
 
 export function AppShell({ children, sidebar = true }: { children: ReactNode; sidebar?: boolean }) {
+  const { t } = useI18n();
   const [mobileSearch, setMobileSearch] = useState(false);
   return (
     <div className="min-h-dvh">
       <header className="safe-top sticky top-0 z-30 bg-bg/95 backdrop-blur">
         {mobileSearch ? (
           <div className="flex h-14 items-center gap-2 px-2">
-            <button onClick={() => setMobileSearch(false)} className="rounded-full p-2 hover:bg-surface-2" aria-label="Quay lại">
+            <button onClick={() => setMobileSearch(false)} className="rounded-full p-2 hover:bg-surface-2" aria-label={t("common.back")}>
               <BackIcon />
             </button>
             <SearchBox onDone={() => setMobileSearch(false)} />
@@ -150,7 +157,7 @@ export function AppShell({ children, sidebar = true }: { children: ReactNode; si
               <SearchBox />
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
-              <button onClick={() => setMobileSearch(true)} className="rounded-full p-2 hover:bg-surface-2 sm:hidden" aria-label="Tìm">
+              <button onClick={() => setMobileSearch(true)} className="rounded-full p-2 hover:bg-surface-2 sm:hidden" aria-label={t("common.search")}>
                 <SearchIcon />
               </button>
               <span className="hidden sm:inline">

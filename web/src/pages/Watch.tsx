@@ -9,6 +9,7 @@ import { timeAgo } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
 import { usePagedVideos } from "../lib/usePagedVideos";
 import { useSession } from "../session";
+import { useI18n } from "../i18n";
 
 const SAVE_EVERY_MS = 10_000;
 const COUNTDOWN_SEC = 5;
@@ -19,6 +20,7 @@ export default function Watch() {
   const id = Number(useParams().id);
   const [params] = useSearchParams();
   const fromCategory = params.get("c") ? Number(params.get("c")) : undefined;
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { me, setMe } = useSession();
 
@@ -182,11 +184,11 @@ export default function Watch() {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   {video.channel_name && <p className="truncate font-medium">{video.channel_name}</p>}
-                  <p className="text-sm text-muted">Thêm vào {timeAgo(video.added_at)}</p>
+                  <p className="text-sm text-muted">{t("watch.added", { ago: timeAgo(video.added_at) })}</p>
                 </div>
                 {me && (
                   <div className={autoplayBusy ? "pointer-events-none opacity-60" : ""}>
-                    <Toggle label="Tự phát kế tiếp" checked={me.autoplay_next} onChange={toggleAutoplay} />
+                    <Toggle label={t("watch.autoplay")} checked={me.autoplay_next} onChange={toggleAutoplay} />
                   </div>
                 )}
               </div>
@@ -203,7 +205,7 @@ export default function Watch() {
                 <div className="mt-4 rounded-xl bg-surface p-3 text-sm">
                   <p className={`whitespace-pre-line break-words ${showDescription ? "" : "line-clamp-3"}`}>{video.description}</p>
                   <button onClick={() => setShowDescription((s) => !s)} className="mt-1 font-semibold">
-                    {showDescription ? "Thu gọn" : "Xem thêm"}
+                    {showDescription ? t("common.collapse") : t("common.seeMore")}
                   </button>
                 </div>
               )}
@@ -212,7 +214,7 @@ export default function Watch() {
         </div>
 
         <aside className="w-full shrink-0 px-4 lg:w-[400px] lg:px-0">
-          {listName && <h2 className="mb-3 font-semibold">Cùng danh mục: {listName}</h2>}
+          {listName && <h2 className="mb-3 font-semibold">{t("watch.sameCategory", { name: listName })}</h2>}
           <div className="flex flex-col gap-2">
             {others.map((v) => (
               <VideoCard key={v.id} video={v} categoryId={listCategory} compact />
@@ -224,7 +226,7 @@ export default function Watch() {
               disabled={related.loadingMore}
               className="mt-3 w-full rounded-full border border-line py-2 text-sm font-medium hover:bg-surface-2"
             >
-              {related.loadingMore ? "Đang tải..." : "Xem thêm"}
+              {related.loadingMore ? t("common.loadingMore") : t("common.seeMore")}
             </button>
           )}
         </aside>
@@ -234,6 +236,7 @@ export default function Watch() {
 }
 
 function Countdown({ next, onPlay, onCancel }: { next: Card; onPlay: () => void; onCancel: () => void }) {
+  const { t } = useI18n();
   const [left, setLeft] = useState(COUNTDOWN_SEC);
   useEffect(() => {
     if (left <= 0) {
@@ -247,15 +250,15 @@ function Countdown({ next, onPlay, onCancel }: { next: Card; onPlay: () => void;
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/95 p-4">
       <div className="w-full max-w-sm text-center">
-        <p className="mb-3 text-sm text-muted">Video tiếp theo sau {left} giây</p>
+        <p className="mb-3 text-sm text-muted">{t("watch.nextIn", { n: left })}</p>
         <Thumbnail video={next} className="mx-auto hidden w-56 sm:block" />
         <p className="mt-3 line-clamp-2 font-semibold">{next.title}</p>
         <div className="mt-4 flex justify-center gap-3">
           <button onClick={onCancel} className="rounded-full bg-surface-2 px-5 py-2 font-medium hover:bg-line">
-            Hủy
+            {t("common.cancel")}
           </button>
           <button onClick={onPlay} className="inline-flex items-center gap-1.5 rounded-full bg-fg px-5 py-2 font-medium text-bg">
-            <PlayIcon width={18} height={18} /> Phát ngay
+            <PlayIcon width={18} height={18} /> {t("watch.playNow")}
           </button>
         </div>
       </div>
@@ -264,6 +267,7 @@ function Countdown({ next, onPlay, onCancel }: { next: Card; onPlay: () => void;
 }
 
 function EndScreen({ next, onReplay, onNext }: { next: Card | null; onReplay: () => void; onNext: (v: Card) => void }) {
+  const { t } = useI18n();
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/95 p-4">
       <div className="flex w-full max-w-md flex-col items-center gap-4 text-center">
@@ -271,15 +275,15 @@ function EndScreen({ next, onReplay, onNext }: { next: Card | null; onReplay: ()
           <button onClick={() => onNext(next)} className="group w-full text-left sm:flex sm:items-center sm:gap-3">
             <Thumbnail video={next} className="hidden w-40 shrink-0 sm:block" />
             <div className="min-w-0">
-              <p className="text-xs uppercase tracking-wide text-muted">Tiếp theo</p>
+              <p className="text-xs uppercase tracking-wide text-muted">{t("watch.upNext")}</p>
               <p className="line-clamp-2 font-semibold group-hover:underline">{next.title}</p>
             </div>
           </button>
         ) : (
-          <p className="text-muted">Đã xem hết danh sách này.</p>
+          <p className="text-muted">{t("watch.endOfList")}</p>
         )}
         <button onClick={onReplay} className="inline-flex items-center gap-2 rounded-full bg-surface-2 px-5 py-2 font-medium hover:bg-line">
-          <ReplayIcon width={18} height={18} /> Xem lại
+          <ReplayIcon width={18} height={18} /> {t("watch.replay")}
         </button>
       </div>
     </div>

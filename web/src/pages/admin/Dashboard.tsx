@@ -3,8 +3,10 @@ import { adminApi, unwrap } from "../../api/client";
 import { ErrorBox, Spinner } from "../../components/ui";
 import { useAsync } from "../../lib/useAsync";
 import { Badge, Button, Card, PageTitle, formatBytes } from "./kit";
+import { useI18n } from "../../i18n";
 
 export default function Dashboard() {
+  const { t } = useI18n();
   const data = useAsync(async () => {
     const [system, jobs, profiles, categories] = await Promise.all([
       adminApi.GET("/api/v1/admin/system").then(unwrap),
@@ -23,21 +25,21 @@ export default function Dashboard() {
   return (
     <>
       <PageTitle
-        title="Tổng quan"
+        title={t("admin.overview")}
         action={
           <Link to="/admin/add">
-            <Button variant="primary">+ Thêm video</Button>
+            <Button variant="primary">{t("dash.addVideo")}</Button>
           </Link>
         }
       />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Video" value={String(system.video_count)} sub={formatBytes(system.library_size_bytes)} to="/admin/library" />
-        <Stat label="Danh mục" value={String(categories.length)} to="/admin/categories" />
-        <Stat label="Hồ sơ" value={String(profiles.length)} to="/admin/profiles" />
+        <Stat label={t("dash.videos")} value={String(system.video_count)} sub={formatBytes(system.library_size_bytes)} to="/admin/library" />
+        <Stat label={t("dash.categories")} value={String(categories.length)} to="/admin/categories" />
+        <Stat label={t("dash.profiles")} value={String(profiles.length)} to="/admin/profiles" />
         <Stat
-          label="Ổ đĩa còn trống"
+          label={t("dash.diskFree")}
           value={`${system.disk_free_gb} GB`}
-          sub={lowDisk ? `Dưới ${system.min_free_gb} GB, đã dừng tải` : `trên ${system.disk_total_gb} GB`}
+          sub={lowDisk ? t("dash.diskLow", { gb: system.min_free_gb }) : t("dash.diskOf", { gb: system.disk_total_gb })}
           warn={lowDisk}
           to="/admin/settings"
         />
@@ -45,26 +47,26 @@ export default function Dashboard() {
 
       {(system.jobs.queued > 0 || system.jobs.running > 0 || system.jobs.failed > 0) && (
         <Card className="mt-4 flex flex-wrap items-center gap-3">
-          {system.jobs.running + system.jobs.queued > 0 && <Badge tone="blue">{system.jobs.running + system.jobs.queued} đang chờ hoặc đang tải</Badge>}
-          {system.jobs.failed > 0 && <Badge tone="red">{system.jobs.failed} lỗi</Badge>}
+          {system.jobs.running + system.jobs.queued > 0 && <Badge tone="blue">{t("dash.activeJobs", { n: system.jobs.running + system.jobs.queued })}</Badge>}
+          {system.jobs.failed > 0 && <Badge tone="red">{t("dash.failedJobs", { n: system.jobs.failed })}</Badge>}
           <Link to="/admin/downloads" className="ml-auto text-sm font-medium text-muted hover:text-fg">
-            Xem hàng đợi
+            {t("dash.viewQueue")}
           </Link>
         </Card>
       )}
 
       {profiles.length === 0 || categories.length === 0 ? (
         <Card className="mt-4">
-          <h2 className="mb-3 font-semibold">Bắt đầu</h2>
+          <h2 className="mb-3 font-semibold">{t("dash.start")}</h2>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-muted">
             <li className={categories.length ? "line-through" : ""}>
-              Tạo <Link to="/admin/categories" className="text-fg underline">danh mục</Link>, ví dụ Hoạt hình, Khoa học, Âm nhạc.
+              <Link to="/admin/categories" className="text-fg underline">{t("dash.step1")}</Link>
             </li>
             <li className={profiles.length ? "line-through" : ""}>
-              Tạo <Link to="/admin/profiles" className="text-fg underline">hồ sơ</Link> cho từng người: bố mẹ bật "Xem tất cả danh mục", các con chọn danh mục được xem.
+              <Link to="/admin/profiles" className="text-fg underline">{t("dash.step2")}</Link>
             </li>
             <li>
-              <Link to="/admin/add" className="text-fg underline">Thêm video</Link> bằng link YouTube và chọn danh mục.
+              <Link to="/admin/add" className="text-fg underline">{t("dash.step3")}</Link>
             </li>
           </ol>
         </Card>
@@ -72,7 +74,7 @@ export default function Dashboard() {
 
       {jobs.length > 0 && (
         <Card className="mt-4">
-          <h2 className="mb-3 font-semibold">Tải gần đây</h2>
+          <h2 className="mb-3 font-semibold">{t("dash.recent")}</h2>
           <ul className="divide-y divide-line text-sm">
             {jobs.map((j) => (
               <li key={j.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -102,8 +104,9 @@ function Stat({ label, value, sub, warn, to }: { label: string; value: string; s
 }
 
 export function JobBadge({ status, progress }: { status: string; progress: number }) {
-  if (status === "done") return <Badge tone="green">Xong</Badge>;
-  if (status === "failed") return <Badge tone="red">Lỗi</Badge>;
-  if (status === "running") return <Badge tone="blue">Đang tải {Math.round(progress * 100)}%</Badge>;
-  return <Badge tone="yellow">Chờ</Badge>;
+  const { t } = useI18n();
+  if (status === "done") return <Badge tone="green">{t("job.done")}</Badge>;
+  if (status === "failed") return <Badge tone="red">{t("job.failed")}</Badge>;
+  if (status === "running") return <Badge tone="blue">{t("job.running", { pct: Math.round(progress * 100) })}</Badge>;
+  return <Badge tone="yellow">{t("job.queued")}</Badge>;
 }
