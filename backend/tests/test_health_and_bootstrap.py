@@ -11,7 +11,7 @@ def test_health_ok(client):
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert body["database"] == {"ok": True, "revision": "0001", "error": None}
+    assert body["database"] == {"ok": True, "revision": "0002", "error": None}
     assert body["app_version"]
     assert body["yt_dlp_version"]
 

@@ -39,6 +39,8 @@ class Video(Base):
         default=VideoStatus.READY,
     )
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Lowercase title + channel without diacritics, kept in sync by the app (services/text.py)
+    search_text: Mapped[str] = mapped_column(Text, default="")
     added_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     categories: Mapped[list["Category"]] = relationship(

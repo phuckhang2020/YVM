@@ -35,3 +35,16 @@ Mở http://localhost:8080/api/v1/health để kiểm tra, và http://localhost:
 cd backend
 pytest
 ```
+
+## Chạy worker tải video (Phase 2)
+
+Worker cần `ffmpeg` và `deno` (yt-dlp dùng Deno để vượt kiểm tra JavaScript của YouTube).
+Trên Windows: `winget install Gyan.FFmpeg DenoLand.Deno`, mở lại PowerShell, rồi:
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m app.worker
+```
+
+Nếu YouTube đòi đăng nhập, xuất cookies của trình duyệt thành `cookies.txt` và đặt vào thư mục `YVM_DATA_DIR`.
