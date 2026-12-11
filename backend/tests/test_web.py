@@ -9,6 +9,7 @@ def web_client(settings, migrated_db, tmp_path, monkeypatch):
     (dist / "index.html").write_text("<html>YVM app</html>")
     (dist / "assets" / "app.js").write_text("console.log(1)")
     (dist / "favicon.svg").write_text("<svg/>")
+    (dist / "manifest.webmanifest").write_text('{"name": "YVM"}')
     (tmp_path / "secret.txt").write_text("nope")
     monkeypatch.setattr(settings, "web_dir", dist)
     from app.main import create_app
@@ -26,6 +27,8 @@ def test_spa_routes_return_index(web_client):
 def test_static_files_and_api_still_work(web_client):
     assert web_client.get("/assets/app.js").text == "console.log(1)"
     assert web_client.get("/favicon.svg").text == "<svg/>"
+    m = web_client.get("/manifest.webmanifest")
+    assert m.headers["content-type"].startswith("application/manifest+json") and m.json()["name"] == "YVM"
     assert web_client.get("/api/v1/health").json()["status"] == "ok"
     assert web_client.get("/api/v1/nope").status_code == 404
     assert web_client.get("/openapi.json").status_code == 200

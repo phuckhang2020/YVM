@@ -1,0 +1,58 @@
+name: Báo lỗi
+description: Ghi lại lỗi gặp khi dùng YVM
+title: "[Lỗi] "
+labels: ["lỗi"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Chuyện gì xảy ra?
+      description: Mô tả ngắn điều sai, và điều bạn mong đợi.
+      placeholder: Bấm Tải video thì báo "Không đọc được video từ link này"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Dùng trên thiết bị nào?
+      options:
+        - iPhone - Safari
+        - iPhone - app trên màn hình chính (PWA)
+        - iPad
+        - Máy tính - trình duyệt
+        - Khác
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Đang ở mạng nào?
+      options:
+        - Wi-Fi ở nhà
+        - Ngoài nhà qua Tailscale
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Ở phần nào?
+      options:
+        - Chọn hồ sơ / PIN
+        - Trang chủ / danh mục / tìm kiếm
+        - Xem video / tự phát kế tiếp
+        - Quản trị - thêm video / hàng đợi tải
+        - Quản trị - thư viện / danh mục / hồ sơ / cài đặt
+        - Khác
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước để gặp lại lỗi
+      placeholder: |
+        1. Mở hồ sơ Bé Na
+        2. Bấm video "..."
+        3. ...
+  - type: textarea
+    id: extra
+    attributes:
+      label: Ảnh chụp màn hình, link video, nội dung log
+      description: Log nằm ở C:\YVM\data\logs (api.log, worker.log).

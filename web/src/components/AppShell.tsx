@@ -8,9 +8,11 @@ import { Avatar } from "./ui";
 export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-1.5 font-bold tracking-tight" aria-label="YVM trang chủ">
-      <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden>
-        <rect width="30" height="22" rx="6" fill="#e5484d" />
-        <path d="M12 6.5v9l7.5-4.5z" fill="#fff" />
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden>
+        <rect width="64" height="64" rx="14" fill="#e5484d" />
+        <path d="M25 14l7 7 7-7" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="12" y="21" width="40" height="30" rx="7" fill="#fff" />
+        <path d="M28 29v14l11-7z" fill="#e5484d" />
       </svg>
       <span className="text-lg">YVM</span>
     </Link>

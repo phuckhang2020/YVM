@@ -4,6 +4,7 @@
 index.html so the browser router can handle it (e.g. /watch/12 after a page reload).
 """
 
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -11,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 RESERVED_PREFIXES = ("api/", "docs", "redoc", "openapi.json")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
 def mount_web(app: FastAPI, web_dir: Path) -> bool:

@@ -1,6 +1,10 @@
 # API v1
 
 Hợp đồng chính thức là [`openapi.json`](openapi.json), được sinh từ code bằng `python -m app.export_openapi`.
+
+**API v1 đã khóa** theo mốc [`api-v1.json`](api-v1.json): chỉ được thêm endpoint, tham số tùy chọn hoặc trường mới;
+không xóa, đổi tên, đổi kiểu, hay thêm tham số bắt buộc (test `test_api_v1_compat.py` kiểm tra).
+Cần thay đổi phá vỡ thì làm endpoint mới hoặc `/api/v2`.
 Khi server đang chạy, xem và thử trực tiếp tại `/docs` (Swagger).
 
 Tiền tố: `/api/v1`. Mọi thời gian đều là UTC (ISO 8601, có `Z`). Lỗi trả về `{"detail": "<mã_lỗi>"}`

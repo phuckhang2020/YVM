@@ -20,7 +20,9 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 | Người dùng | Cả gia đình, mỗi người một hồ sơ; hồ sơ người lớn bật "Xem tất cả danh mục" | Bố mẹ không phải gán từng danh mục; danh mục mới tự hiện |
 | Tự phát video kế tiếp | Cài đặt riêng từng hồ sơ, mặc định tắt; chỉ trong cùng danh mục, hết danh sách thì dừng | Tránh xem liên tục không ngừng như YouTube |
 | Lối vào quản trị | Nút "Quản trị" luôn hiện trên web, bấm vào phải nhập mật khẩu admin | Thuận tiện cho bố mẹ, con vẫn không vào được |
-| Truy cập | LAN + ngoài nhà qua Tailscale (`tailscale serve`, HTTPS) | Không mở cổng router; HTTPS tránh lỗi ATS |
+| Truy cập | LAN + ngoài nhà qua Tailscale (`tailscale serve`, HTTPS), chỉ trong tailnet, không dùng Funnel | Không mở cổng router; HTTPS tránh lỗi ATS; không ai ngoài gia đình vào được |
+| PWA | Manifest + icon TV riêng, không dùng service worker | Cài lên màn hình chính; không cache để tránh chạy bản web cũ sau khi cập nhật |
+| API v1 | Khóa theo `docs/api-v1.json`, chỉ được thêm | App iOS đã cài không bị hỏng khi server cập nhật |
 | Triển khai | Docker Compose trên PC Windows: container `api` + `worker` cùng image, `restart: unless-stopped` | Giống Immich đang chạy, tự chạy khi bật PC |
 | Vị trí database trong Docker | Volume Docker `yvm-db`; sao lưu hằng ngày ra `C:\YVM\data\backups` (14 bản) | SQLite WAL không ổn định trên thư mục Windows chia sẻ vào container Linux |
 | yt-dlp | Cài `yt-dlp[default]` (kèm `yt-dlp-ejs`), luôn bản mới nhất khi build image | YouTube cần Deno + EJS; YouTube đổi thường xuyên |
