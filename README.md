@@ -5,6 +5,7 @@ và các con chỉ xem được những video đã duyệt (qua trình duyệt h
 
 - Kế hoạch: [docs/PLAN.md](docs/PLAN.md)
 - Quyết định kỹ thuật đã chốt: [docs/DECISIONS.md](docs/DECISIONS.md)
+- Kiểm tra thực tế trên PC: [docs/TEST-ON-PC.md](docs/TEST-ON-PC.md)
 - API: [docs/API.md](docs/API.md) (hợp đồng: [docs/openapi.json](docs/openapi.json))
 
 ## Cấu trúc
@@ -25,7 +26,7 @@ python -m venv .venv
 pip install -e ".[dev]"
 copy ..\.env.example .env        # rồi sửa YVM_SECRET_KEY, YVM_ADMIN_PASSWORD_INITIAL
 alembic upgrade head             # tạo hoặc nâng cấp database
-uvicorn app.main:app --reload --port 8080
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8080
 ```
 
 Mở http://localhost:8080/api/v1/health để kiểm tra, và http://localhost:8080/docs để xem API.
