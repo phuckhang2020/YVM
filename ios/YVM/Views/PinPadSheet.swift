@@ -15,12 +15,12 @@ struct PinPadSheet: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack {
-                Text("Mã PIN của \(profile.name)").font(.headline)
+                Text(L("pin.title", ["name": profile.name])).font(.headline)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").font(.headline).foregroundColor(Theme.muted)
                 }
-                .accessibilityLabel("Đóng")
+                .accessibilityLabel(L("common.close"))
             }
 
             HStack(spacing: 12) {
@@ -31,7 +31,7 @@ struct PinPadSheet: View {
                         .frame(width: 14, height: 14)
                 }
             }
-            .accessibilityLabel("Đã nhập \(pin.count) số")
+            .accessibilityLabel(L("pin.entered", ["n": pin.count]))
 
             Text(error ?? " ").font(.footnote).foregroundColor(Theme.accent).frame(height: 18)
 

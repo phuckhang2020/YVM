@@ -5,13 +5,13 @@ struct MainTabView: View {
         TabView {
             NavigationView { HomeScreen() }
                 .navigationViewStyle(.stack)
-                .tabItem { Label("Trang chủ", systemImage: "house.fill") }
+                .tabItem { Label(L("tab.home"), systemImage: "house.fill") }
             NavigationView { SearchScreen() }
                 .navigationViewStyle(.stack)
-                .tabItem { Label("Tìm kiếm", systemImage: "magnifyingglass") }
+                .tabItem { Label(L("tab.search"), systemImage: "magnifyingglass") }
             NavigationView { HistoryScreen() }
                 .navigationViewStyle(.stack)
-                .tabItem { Label("Đã xem", systemImage: "clock.arrow.circlepath") }
+                .tabItem { Label(L("tab.history"), systemImage: "clock.arrow.circlepath") }
         }
     }
 }
@@ -34,16 +34,19 @@ struct ProfileToolbar: ToolbarContent {
             } label: {
                 Image(systemName: "checkmark.shield")
             }
-            .accessibilityLabel("Quản trị")
+            .accessibilityLabel(L("common.admin"))
             if let me = session.me {
                 Menu {
                     Text(me.name)
-                    Button("Đổi hồ sơ", action: session.signOut)
-                    Button("Đổi máy chủ", action: session.changeServer)
+                    if let kind = session.activeKind {
+                        Text(L("server.using", ["name": kind.label]))
+                    }
+                    Button(L("menu.switchProfile"), action: session.signOut)
+                    Button(L("server.settings"), action: session.editServers)
                 } label: {
                     AvatarView(id: me.id, name: me.name, avatar: me.avatar, size: 30)
                 }
-                .accessibilityLabel("Hồ sơ \(me.name)")
+                .accessibilityLabel(L("menu.profile", ["name": me.name]))
             }
         }
     }
@@ -63,14 +66,14 @@ struct HomeScreen: View {
                 if loading && rows.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 }
-                VideoRowView(title: "Xem tiếp", videos: continueWatching, categoryId: nil, category: nil)
+                VideoRowView(title: L("home.continue"), videos: continueWatching, categoryId: nil, category: nil)
                 ForEach(rows, id: \.0.id) { category, videos in
                     VideoRowView(title: category.name, videos: videos, categoryId: category.id, category: category)
                 }
                 if !loading && session.visibleCategories.isEmpty {
                     EmptyStateView(
-                        title: "Chưa có video nào",
-                        message: "Bố mẹ có thể thêm video và gán danh mục cho hồ sơ này trong trang Quản trị.")
+                        title: L("home.empty"),
+                        message: L("home.emptyHint"))
                 }
             }
             .padding(.vertical, 12)
@@ -79,7 +82,7 @@ struct HomeScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ProfileToolbar(showAdmin: $showAdmin) }
         .sheet(isPresented: $showAdmin) { AdminSheet() }
-        .task { await load() }
+        .task(id: session.serverGeneration) { await load() }
         .refreshable { await load() }
     }
 

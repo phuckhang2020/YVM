@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "ios/**"
+      - "scripts/check_ios_l10n.py"
       - ".github/workflows/ios-build.yml"
   workflow_dispatch:
 
@@ -19,6 +20,9 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check translations (vi/en)
+        run: python3 scripts/check_ios_l10n.py
 
       - name: Install XcodeGen
         run: brew install xcodegen

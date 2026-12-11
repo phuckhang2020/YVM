@@ -52,11 +52,11 @@ struct CategoryScreen: View {
             }
             .padding(.vertical, 12)
             if pager.loading { ProgressView().padding() }
-            if !pager.loading && pager.items.isEmpty { EmptyStateView(title: "Danh mục này chưa có video") }
+            if !pager.loading && pager.items.isEmpty { EmptyStateView(title: L("list.categoryEmpty")) }
         }
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle(category.name)
-        .task { await run { try await pager.reset(api: session.api, categoryId: category.id, query: nil) } }
+        .task(id: session.serverGeneration) { await run { try await pager.reset(api: session.api, categoryId: category.id, query: nil) } }
         .refreshable { await run { try await pager.reset(api: session.api, categoryId: category.id, query: nil) } }
     }
 
@@ -75,9 +75,9 @@ struct SearchScreen: View {
     var body: some View {
         ScrollView {
             if submitted.isEmpty {
-                EmptyStateView(title: "Tìm video", message: "Gõ tên video hoặc tên kênh, có dấu hay không dấu đều được.")
+                EmptyStateView(title: L("search.prompt"), message: L("search.hint"))
             } else {
-                Text("\(pager.total) video cho “\(submitted)”")
+                Text(L("search.results", ["n": pager.total, "q": submitted]))
                     .font(.subheadline)
                     .foregroundColor(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -88,13 +88,13 @@ struct SearchScreen: View {
                 }
                 .padding(.vertical, 12)
                 if pager.loading { ProgressView().padding() }
-                if !pager.loading && pager.items.isEmpty { EmptyStateView(title: "Không tìm thấy video nào") }
+                if !pager.loading && pager.items.isEmpty { EmptyStateView(title: L("search.empty")) }
             }
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Tìm kiếm")
+        .navigationTitle(L("tab.search"))
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Tìm video")
+        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: L("search.prompt"))
         .onSubmit(of: .search) {
             submitted = text.trimmingCharacters(in: .whitespaces)
             Task { await run { try await pager.reset(api: session.api, categoryId: nil, query: submitted) } }
@@ -117,16 +117,16 @@ struct HistoryScreen: View {
     var body: some View {
         ScrollView {
             if loading && items.isEmpty { ProgressView().padding(.top, 60) }
-            if !loading && items.isEmpty { EmptyStateView(title: "Chưa xem video nào") }
+            if !loading && items.isEmpty { EmptyStateView(title: L("history.empty")) }
             VideoGrid(videos: items, categoryId: nil) {}
                 .padding(.vertical, 12)
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle("Đã xem")
+        .navigationTitle(L("tab.history"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ProfileToolbar(showAdmin: $showAdmin) }
         .sheet(isPresented: $showAdmin) { AdminSheet() }
-        .task { await load() }
+        .task(id: session.serverGeneration) { await load() }
         .refreshable { await load() }
     }
 

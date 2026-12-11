@@ -1,28 +1,67 @@
 import Foundation
 import SwiftUI
 
-/// App-wide state: which server, which family member, and what they may see.
+enum ServerKind: String, CaseIterable, Identifiable {
+    case home, remote
+    var id: String { rawValue }
+    var label: String { self == .home ? L("server.preferHome") : L("server.preferRemote") }
+}
+
+/// App-wide state: which servers, which one is reachable now, which family member, and what they may see.
 @MainActor
 final class Session: ObservableObject {
     enum Stage: Equatable { case needsServer, pickProfile, ready }
+    enum Reachability: Equatable { case checking, ok, unreachable }
 
     @Published private(set) var stage: Stage = .needsServer
+    /// The server currently in use (one of homeURL / remoteURL), nil until a probe succeeds.
     @Published private(set) var serverURL: URL?
+    @Published private(set) var activeKind: ServerKind?
+    @Published private(set) var homeURL: URL?
+    @Published private(set) var remoteURL: URL?
+    @Published private(set) var preferred: ServerKind = .home
+    @Published private(set) var reachability: Reachability = .checking
+    /// Bumped whenever the active server changes, so screens reload their data from it.
+    @Published private(set) var serverGeneration = 0
+    @Published private(set) var language: String = L10n.lang
     @Published private(set) var me: Me?
     @Published private(set) var categories: [Category] = []
+    @Published var editingServers = false
     @Published var lastError: String?
 
-    private let serverKey = "yvm.serverURL"
+    private let homeKey = "yvm.server.home"
+    private let remoteKey = "yvm.server.remote"
+    private let preferredKey = "yvm.server.preferred"
+    private let legacyKey = "yvm.serverURL"
     private let tokenKey = "yvm.profileToken"
+    private var resolving: Task<Bool, Never>?
 
     init() {
-        if let saved = UserDefaults.standard.string(forKey: serverKey), let url = URL(string: saved) {
-            serverURL = url
-            stage = Keychain.get(tokenKey) == nil ? .pickProfile : .ready
+        let defaults = UserDefaults.standard
+        // Phase 8 stored a single address: move it to the matching slot.
+        if let legacy = defaults.string(forKey: legacyKey), let url = URL(string: legacy) {
+            let isTailscale = url.host?.hasSuffix(".ts.net") == true
+            defaults.set(url.absoluteString, forKey: isTailscale ? remoteKey : homeKey)
+            if isTailscale { defaults.set(ServerKind.remote.rawValue, forKey: preferredKey) }
+            defaults.removeObject(forKey: legacyKey)
         }
+        homeURL = defaults.string(forKey: homeKey).flatMap(URL.init(string:))
+        remoteURL = defaults.string(forKey: remoteKey).flatMap(URL.init(string:))
+        preferred = defaults.string(forKey: preferredKey).flatMap(ServerKind.init(rawValue:)) ?? .home
+        if hasServers { stage = Keychain.get(tokenKey) == nil ? .pickProfile : .ready }
     }
 
-    /// Client with the current profile token (nil before a server is chosen).
+    var hasServers: Bool { homeURL != nil || remoteURL != nil }
+
+    func url(for kind: ServerKind) -> URL? { kind == .home ? homeURL : remoteURL }
+
+    /// Preferred server first, then the other one.
+    private var candidates: [(ServerKind, URL)] {
+        let order: [ServerKind] = preferred == .home ? [.home, .remote] : [.remote, .home]
+        return order.compactMap { kind in url(for: kind).map { (kind, $0) } }
+    }
+
+    /// Client with the current profile token (nil while no server is reachable).
     var api: APIClient? {
         guard let serverURL else { return nil }
         return APIClient(baseURL: serverURL, token: Keychain.get(tokenKey))
@@ -33,31 +72,83 @@ final class Session: ObservableObject {
         return APIClient(baseURL: serverURL, token: nil)
     }
 
-    // MARK: server
+    // MARK: servers
 
-    /// Checks /health before saving, so a typo never locks the user out.
-    func connect(to raw: String) async throws {
-        guard let url = APIClient.normalize(raw) else { throw APIError.badServerURL }
-        let health: Health = try await APIClient(baseURL: url, token: nil).get("/health")
-        guard health.database.ok else { throw APIError.server(status: 503, code: "internal_error") }
-        UserDefaults.standard.set(url.absoluteString, forKey: serverKey)
-        if url != serverURL { Keychain.set(tokenKey, nil) }
-        serverURL = url
-        me = nil
+    /// Picks the server to use: the preferred one if it answers within 3 s, otherwise the other.
+    /// Concurrent callers share one probe.
+    @discardableResult
+    func resolveServer() async -> Bool {
+        if let resolving { return await resolving.value }
+        let task = Task { await performResolve() }
+        resolving = task
+        let result = await task.value
+        resolving = nil
+        return result
+    }
+
+    private func performResolve() async -> Bool {
+        guard hasServers else { return false }
+        if serverURL == nil { reachability = .checking }
+        for (kind, url) in candidates {
+            if await APIClient.probe(url) {
+                activate(kind, url)
+                return true
+            }
+        }
+        reachability = .unreachable
+        return false
+    }
+
+    private func activate(_ kind: ServerKind, _ url: URL) {
+        if serverURL != url {
+            serverURL = url
+            serverGeneration += 1
+        }
+        activeKind = kind
+        reachability = .ok
+        Task { await loadConfig() }
+    }
+
+    /// Language is a server setting (Admin > Settings), shared with the web app.
+    func loadConfig() async {
+        guard let publicAPI, let config: PublicConfig = try? await publicAPI.get("/config") else { return }
+        if L10n.supported.contains(config.language), config.language != language {
+            L10n.lang = config.language
+            language = config.language
+        }
+    }
+
+    /// Saves both addresses after probing them. At least one must answer, so a typo never locks the user out.
+    /// Returns which servers answered, for the setup screen.
+    func saveServers(home: URL?, remote: URL?, preferred newPreferred: ServerKind) async throws -> [ServerKind: Bool] {
+        async let homeOK = APIClient.probe(home)
+        async let remoteOK = APIClient.probe(remote)
+        let results: [ServerKind: Bool] = [.home: await homeOK, .remote: await remoteOK]
+        guard results.values.contains(true) else { throw APIError.unreachable }
+
+        let defaults = UserDefaults.standard
+        defaults.set(home?.absoluteString, forKey: homeKey)
+        defaults.set(remote?.absoluteString, forKey: remoteKey)
+        defaults.set(newPreferred.rawValue, forKey: preferredKey)
+        homeURL = home
+        remoteURL = remote
+        preferred = newPreferred
+
+        let order: [ServerKind] = newPreferred == .home ? [.home, .remote] : [.remote, .home]
+        if let kind = order.first(where: { results[$0] == true }), let url = url(for: kind) {
+            activate(kind, url)
+        }
+        editingServers = false
         stage = Keychain.get(tokenKey) == nil ? .pickProfile : .ready
+        return results
     }
 
-    func changeServer() {
-        Keychain.set(tokenKey, nil)
-        me = nil
-        categories = []
-        stage = .needsServer
-    }
+    func editServers() { editingServers = true }
 
     // MARK: profile
 
     func signIn(profile: ProfilePublic, pin: String?) async throws {
-        guard let publicAPI else { throw APIError.badServerURL }
+        guard let publicAPI else { throw APIError.unreachable }
         let res: TokenResponse = try await publicAPI.send(
             "POST", "/auth/profile/\(profile.id)", body: PinBody(pin: pin))
         Keychain.set(tokenKey, res.accessToken)
@@ -69,7 +160,7 @@ final class Session: ObservableObject {
         Keychain.set(tokenKey, nil)
         me = nil
         categories = []
-        stage = serverURL == nil ? .needsServer : .pickProfile
+        stage = hasServers ? .pickProfile : .needsServer
     }
 
     func refresh() async throws {
@@ -95,13 +186,26 @@ final class Session: ObservableObject {
         }
     }
 
-    /// Central place for errors from screens: an expired token sends the user back to the picker.
+    /// Central place for errors from screens. An expired token sends the user back to the picker;
+    /// a network error re-checks both servers and switches to the one that answers.
     func handle(_ error: Error) {
-        if let apiError = error as? APIError, case .unauthorized = apiError {
+        guard let apiError = error as? APIError else {
+            lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            return
+        }
+        switch apiError {
+        case .unauthorized:
             signOut()
             lastError = apiError.errorDescription
-        } else {
-            lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        case .network:
+            let before = serverURL
+            Task {
+                let ok = await resolveServer()
+                // Unreachable: the full-screen message shows. Switched: screens reload by themselves.
+                if ok && serverURL == before { lastError = apiError.errorDescription }
+            }
+        default:
+            lastError = apiError.errorDescription
         }
     }
 

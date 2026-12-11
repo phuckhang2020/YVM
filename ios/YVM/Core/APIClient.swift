@@ -3,6 +3,7 @@ import Foundation
 enum APIError: LocalizedError {
     case badServerURL
     case unauthorized
+    case unreachable
     case server(status: Int, code: String)
     case network(Error)
     case decoding(Error)
@@ -10,28 +11,21 @@ enum APIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .badServerURL:
-            return "Địa chỉ máy chủ chưa đúng. Ví dụ: http://192.168.1.23:8080"
+            return L("err.badServerURL")
         case .unauthorized:
-            return "Phiên đăng nhập đã hết hạn. Chọn lại hồ sơ."
+            return L("err.unauthorized")
+        case .unreachable:
+            return L("err.unreachable")
         case let .server(status, code):
-            return Self.messages[code] ?? "Máy chủ báo lỗi \(status)."
+            let key = "err.\(code)"
+            return L10n.has(key) ? L(key) : L("err.status", ["status": status])
         case let .network(error):
-            if (error as? URLError)?.code == .notConnectedToInternet {
-                return "Điện thoại chưa có mạng."
-            }
-            return "Không kết nối được máy chủ. Kiểm tra PC đang bật, cùng Wi-Fi, hoặc đã bật Tailscale."
+            if (error as? URLError)?.code == .notConnectedToInternet { return L("err.offline") }
+            return L("err.network")
         case .decoding:
-            return "Máy chủ trả dữ liệu không đúng. Có thể app hoặc máy chủ cần cập nhật."
+            return L("err.decoding")
         }
     }
-
-    private static let messages: [String: String] = [
-        "invalid_pin": "Mã PIN chưa đúng.",
-        "too_many_attempts": "Nhập sai quá nhiều lần. Đợi 5 phút rồi thử lại.",
-        "profile_not_found": "Hồ sơ không còn tồn tại.",
-        "video_not_found": "Không tìm thấy video này.",
-        "internal_error": "Máy chủ gặp lỗi. Thử lại sau.",
-    ]
 }
 
 /// Talks to the YVM server (API v1). Stateless apart from base URL and token.
@@ -45,6 +39,28 @@ struct APIClient {
         config.waitsForConnectivity = false
         return URLSession(configuration: config)
     }()
+
+    /// Short timeout for choosing between the home and the Tailscale server.
+    private static let probeSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 3
+        config.timeoutIntervalForResource = 4
+        config.waitsForConnectivity = false
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: config)
+    }()
+
+    /// True when GET /api/v1/health answers with a working database within about 3 seconds.
+    static func probe(_ base: URL?) async -> Bool {
+        guard let base, let url = URL(string: base.absoluteString + "/api/v1/health") else { return false }
+        do {
+            let (data, response) = try await probeSession.data(from: url)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return false }
+            return try decoder.decode(Health.self, from: data).database.ok
+        } catch {
+            return false
+        }
+    }
 
     private static let decoder: JSONDecoder = {
         let d = JSONDecoder()
