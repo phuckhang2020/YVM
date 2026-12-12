@@ -118,7 +118,11 @@ jobs:
 
       - name: Install the iOS ${{ matrix.ios }} simulator
         if: matrix.ios != 'latest'
-        run: sudo xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.ios }}
+        run: |
+          xcrun simctl list runtimes >/dev/null   # starts the simulator service first
+          xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.ios }} || \
+            (sleep 20; xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.ios }})
+          xcrun simctl list runtimes
 
       - name: Create a simulator
         run: |
@@ -144,7 +148,7 @@ jobs:
             -destination "id=$UDID" \
             -derivedDataPath build \
             -resultBundlePath "$RUNNER_TEMP/ui-${{ matrix.ios }}.xcresult" \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
             2>&1 | tee test.log | grep -E "error:|Test Case|XCTAssert|TEST (SUCCEEDED|FAILED)|\*\* " || true
           grep -q "TEST SUCCEEDED" test.log
 
