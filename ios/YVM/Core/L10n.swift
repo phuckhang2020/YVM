@@ -126,6 +126,7 @@ enum L10n {
         "off.reconnected": "Đã kết nối lại máy chủ",
         "off.backOnline": "Vào ứng dụng",
         "off.watchSaved": "Xem video đã tải",
+        "off.noneSaved": "Hồ sơ này chưa có video nào tải về máy nên chưa xem offline được. Khi có mạng, mở video và bấm “Tải về máy”.",
         "off.otherSaved": "Video đã tải khác",
         "app.version": "Phiên bản {v}",
     ]
@@ -234,6 +235,7 @@ enum L10n {
         "off.reconnected": "Connected to the server again",
         "off.backOnline": "Back to the app",
         "off.watchSaved": "Watch saved videos",
+        "off.noneSaved": "This profile has no videos saved on this phone yet, so there is nothing to watch offline. When online, open a video and tap “Save to phone”.",
         "off.otherSaved": "Other saved videos",
         "app.version": "Version {v}",
     ]

@@ -2,15 +2,22 @@ import AVFoundation
 import AVKit
 import SwiftUI
 
-/// How many players have a video loaded right now. The app waits until it is 0 before swapping
-/// the whole screen (going offline or back online), so a playing video is never cut off.
+/// Whether a video is really playing right now (not paused, not stalled without data). The app
+/// waits for this to be false before swapping the whole screen (going offline or back online),
+/// so a playing video is never cut off. Looks at the players themselves, so a screen that never
+/// cleaned up (Picture in Picture, a missed disappear) can't block the switch forever.
 @MainActor
-final class PlaybackActivity: ObservableObject {
+final class PlaybackActivity {
     static let shared = PlaybackActivity()
-    @Published private(set) var count = 0
-    var isActive: Bool { count > 0 }
-    func began() { count += 1 }
-    func ended() { count = max(0, count - 1) }
+    private struct Entry { weak var player: AVPlayer? }
+    private var entries: [Entry] = []
+
+    func register(_ player: AVPlayer) {
+        entries.removeAll { $0.player == nil || $0.player === player }
+        entries.append(Entry(player: player))
+    }
+
+    var isActive: Bool { entries.contains { $0.player?.timeControlStatus == .playing } }
 }
 
 /// Owns the single AVPlayer for the watch screen. Switching videos replaces the item,
@@ -31,6 +38,7 @@ final class PlayerController: ObservableObject {
     private var endObserver: NSObjectProtocol?
 
     init() {
+        PlaybackActivity.shared.register(player)
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 10, preferredTimescale: 1), queue: .main
         ) { [weak self] time in
@@ -64,7 +72,6 @@ final class PlayerController: ObservableObject {
     }
 
     func load(id: Int, url: URL, startAt: Int) {
-        if loadedId == nil { PlaybackActivity.shared.began() }
         loadedId = id
         let item = AVPlayerItem(url: url)
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
@@ -88,7 +95,6 @@ final class PlayerController: ObservableObject {
 
     func stop() {
         flushHeartbeat()
-        if loadedId != nil { PlaybackActivity.shared.ended() }
         loadedId = nil
         player.pause()
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
