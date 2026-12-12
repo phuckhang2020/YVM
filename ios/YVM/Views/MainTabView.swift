@@ -1,6 +1,14 @@
 import SwiftUI
 
 struct MainTabView: View {
+    @EnvironmentObject private var session: Session
+    @ObservedObject private var store = OfflineStore.shared
+
+    private var showDownloads: Bool {
+        guard let me = session.me else { return false }
+        return me.canSaveOffline || !store.items(for: me.id).isEmpty
+    }
+
     var body: some View {
         TabView {
             NavigationView { HomeScreen() }
@@ -12,6 +20,11 @@ struct MainTabView: View {
             NavigationView { HistoryScreen() }
                 .navigationViewStyle(.stack)
                 .tabItem { Label(L("tab.history"), systemImage: "clock.arrow.circlepath") }
+            if showDownloads {
+                NavigationView { DownloadsScreen() }
+                    .navigationViewStyle(.stack)
+                    .tabItem { Label(L("tab.downloads"), systemImage: "arrow.down.circle") }
+            }
         }
     }
 }
@@ -56,6 +69,7 @@ struct HomeScreen: View {
     @EnvironmentObject private var session: Session
     @State private var continueWatching: [VideoCard] = []
     @State private var rows: [(Category, [VideoCard])] = []
+    @State private var playlists: [PlaylistDetail] = []
     @State private var loading = true
     @State private var showAdmin = false
 
@@ -63,14 +77,22 @@ struct HomeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 CategoryChips()
+                if session.screenTime?.remainingSec != nil {
+                    TimeLeftPill(screenTime: session.screenTime).padding(.horizontal, 16)
+                }
                 if loading && rows.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 }
                 VideoRowView(title: L("home.continue"), videos: continueWatching, categoryId: nil, category: nil)
+                ForEach(playlists) { playlist in
+                    VideoRowView(
+                        title: playlist.name, videos: Array(playlist.items.prefix(12)), categoryId: nil, category: nil,
+                        playlist: playlist)
+                }
                 ForEach(rows, id: \.0.id) { category, videos in
                     VideoRowView(title: category.name, videos: videos, categoryId: category.id, category: category)
                 }
-                if !loading && session.visibleCategories.isEmpty {
+                if !loading && session.visibleCategories.isEmpty && playlists.isEmpty {
                     EmptyStateView(
                         title: L("home.empty"),
                         message: L("home.emptyHint"))
@@ -81,7 +103,7 @@ struct HomeScreen: View {
         .background(Theme.background.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ProfileToolbar(showAdmin: $showAdmin) }
-        .sheet(isPresented: $showAdmin) { AdminSheet() }
+        .fullScreenCover(isPresented: $showAdmin) { AdminSheet() }
         .task(id: session.serverGeneration) { await load() }
         .refreshable { await load() }
     }
@@ -98,8 +120,17 @@ struct HomeScreen: View {
                     "/me/videos", query: ["category_id": String(category.id), "page_size": "12"])
                 loaded.append((category, page.items))
             }
+            var loadedPlaylists: [PlaylistDetail] = []
+            let summaries: [PlaylistSummary] = (try? await api.get("/me/playlists")) ?? []
+            for summary in summaries where summary.videoCount > 0 {
+                if let detail: PlaylistDetail = try? await api.get("/me/playlists/\(summary.id)") {
+                    loadedPlaylists.append(detail)
+                }
+            }
             continueWatching = cont.items
+            playlists = loadedPlaylists
             rows = loaded
+            await session.loadScreenTime()
         } catch {
             session.handle(error)
         }

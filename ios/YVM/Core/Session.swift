@@ -27,6 +27,10 @@ final class Session: ObservableObject {
     @Published private(set) var me: Me?
     @Published private(set) var categories: [Category] = []
     @Published var editingServers = false
+    /// Admin token for the in-app admin pages: memory only, so closing the app signs the parent out.
+    @Published var adminToken: String?
+    /// Last known watch time for this profile (also used to enforce the limit while offline).
+    @Published private(set) var screenTime: ScreenTime?
     @Published var lastError: String?
 
     private let homeKey = "yvm.server.home"
@@ -145,6 +149,26 @@ final class Session: ObservableObject {
 
     func editServers() { editingServers = true }
 
+    // MARK: admin
+
+    func adminSignIn(password: String) async throws {
+        guard let publicAPI else { throw APIError.unreachable }
+        let res: TokenResponse = try await publicAPI.send("POST", "/auth/admin", body: AdminLoginBody(password: password))
+        adminToken = res.accessToken
+    }
+
+    // MARK: watch time
+
+    func updateScreenTime(_ value: ScreenTime) {
+        screenTime = value
+        if let me { OfflineStore.shared.rememberScreenTime(value, profileId: me.id) }
+    }
+
+    func loadScreenTime() async {
+        guard let api, me != nil else { return }
+        if let value: ScreenTime = try? await api.get("/me/screen-time") { updateScreenTime(value) }
+    }
+
     // MARK: profile
 
     func signIn(profile: ProfilePublic, pin: String?) async throws {
@@ -158,7 +182,9 @@ final class Session: ObservableObject {
 
     func signOut() {
         Keychain.set(tokenKey, nil)
+        OfflineStore.shared.forgetProfile()
         me = nil
+        screenTime = nil
         categories = []
         stage = hasServers ? .pickProfile : .needsServer
     }
@@ -171,6 +197,8 @@ final class Session: ObservableObject {
             let (m, c) = try await (meReq, catsReq)
             me = m
             categories = c
+            OfflineStore.shared.rememberProfile(m)
+            Task { await OfflineStore.shared.sync(api: api, profileId: m.id) }
         } catch {
             if let apiError = error as? APIError, case .unauthorized = apiError { signOut() }
             throw error

@@ -9,6 +9,11 @@ final class PlayerController: ObservableObject {
     let player = AVPlayer()
     var onTick: ((Int) -> Void)?
     var onEnded: (() -> Void)?
+    /// Called with the seconds actually played, about every 15 s (watch-time limit).
+    var onHeartbeat: ((Int) -> Void)?
+    private var playedSeconds = 0
+    private var secondObserver: Any?
+    static let heartbeatEvery = 15
     /// The video id whose item is in the player, so a re-run of the screen's task doesn't reload it.
     private(set) var loadedId: Int?
     private var timeObserver: Any?
@@ -23,6 +28,23 @@ final class PlayerController: ObservableObject {
                 self.onTick?(Int(time.seconds))
             }
         }
+        secondObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 1, preferredTimescale: 1), queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.player.rate > 0 else { return }
+                self.playedSeconds += 1
+                if self.playedSeconds >= Self.heartbeatEvery { self.flushHeartbeat() }
+            }
+        }
+    }
+
+    /// Report the seconds played since the last heartbeat (also when leaving the screen).
+    func flushHeartbeat() {
+        guard playedSeconds > 0 else { return }
+        let seconds = playedSeconds
+        playedSeconds = 0
+        onHeartbeat?(seconds)
     }
 
     var currentSeconds: Int {
@@ -53,6 +75,7 @@ final class PlayerController: ObservableObject {
     }
 
     func stop() {
+        flushHeartbeat()
         loadedId = nil
         player.pause()
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
@@ -146,6 +169,8 @@ struct WatchScreen: View {
     @EnvironmentObject private var session: Session
     let videoId: Int
     let categoryId: Int?
+    /// Set when opened from a playlist: the list and "next" follow the playlist's order.
+    var playlistId: Int? = nil
 
     enum EndState: Equatable {
         case playing
@@ -163,11 +188,22 @@ struct WatchScreen: View {
     @State private var countdownTask: Task<Void, Never>?
     @State private var showDescription = false
     @State private var lastSaved = -1
+    @State private var playlistName: String?
+    @State private var blockedReason: String?
 
     private var activeId: Int { currentId ?? videoId }
     private var listCategory: Int? { categoryId ?? detail?.categories.first?.id }
 
     var body: some View {
+        if let blockedReason {
+            ScreenTimeBlockedView(reason: blockedReason, screenTime: session.screenTime)
+                .onAppear { controller.stop() }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack {
@@ -182,7 +218,9 @@ struct WatchScreen: View {
 
                 if !related.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        if let name = detail?.categories.first(where: { $0.id == listCategory })?.name {
+                        if let playlistName {
+                            Text(L("watch.inPlaylist", ["name": playlistName])).font(.headline)
+                        } else if let name = detail?.categories.first(where: { $0.id == listCategory })?.name {
                             Text(L("watch.sameCategory", ["name": name])).font(.headline)
                         }
                         ForEach(related.filter { $0.id != activeId }) { video in
@@ -205,6 +243,7 @@ struct WatchScreen: View {
             presentation.screenVisible = true
             controller.onTick = { seconds in save(seconds, completed: false) }
             controller.onEnded = { Task { await videoEnded() } }
+            controller.onHeartbeat = { seconds in Task { await heartbeat(seconds) } }
         }
         .onDisappear {
             // Full screen and Picture in Picture cover this screen but playback must go on.
@@ -222,6 +261,10 @@ struct WatchScreen: View {
     private func info(_ video: VideoDetail) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(video.title).font(.title3.bold())
+            HStack(spacing: 10) {
+                OfflineButton(video: video)
+                TimeLeftPill(screenTime: session.screenTime)
+            }
             HStack(alignment: .center) {
                 if let channel = video.channelName {
                     Text(channel).font(.subheadline.weight(.medium))
@@ -341,19 +384,31 @@ struct WatchScreen: View {
         do {
             let video: VideoDetail = try await api.get("/me/videos/\(activeId)")
             detail = video
+            if session.screenTime == nil { await session.loadScreenTime() }
             if let url = api.absolute(video.streamUrl) {
                 let pos = video.positionSec ?? 0
                 let duration = video.durationSec ?? 0
                 let resume = (!video.completed && pos > 5 && (duration == 0 || pos < duration - 5)) ? pos : 0
                 controller.load(id: video.id, url: url, startAt: resume)
             }
-            let page: VideoPage = try await api.get("/me/videos", query: [
-                "category_id": (categoryId ?? video.categories.first?.id).map { String($0) },
-                "page_size": "30",
-            ])
-            related = page.items
+            if let playlistId {
+                let playlist: PlaylistDetail = try await api.get("/me/playlists/\(playlistId)")
+                playlistName = playlist.name
+                related = playlist.items
+            } else {
+                let page: VideoPage = try await api.get("/me/videos", query: [
+                    "category_id": (categoryId ?? video.categories.first?.id).map { String($0) },
+                    "page_size": "30",
+                ])
+                related = page.items
+            }
         } catch {
-            session.handle(error)
+            if case let APIError.server(status, code) = error, status == 403, ScreenTime.blockingCodes.contains(code) {
+                await session.loadScreenTime()
+                blockedReason = code
+            } else {
+                session.handle(error)
+            }
         }
     }
 
@@ -374,7 +429,8 @@ struct WatchScreen: View {
         var next: VideoCard?
         do {
             let res: NextVideo = try await api.get(
-                "/me/videos/\(activeId)/next", query: ["category_id": listCategory.map { String($0) }])
+                "/me/videos/\(activeId)/next",
+                query: ["category_id": listCategory.map { String($0) }, "playlist_id": playlistId.map { String($0) }])
             next = res.next
         } catch {
             next = nil
@@ -384,6 +440,22 @@ struct WatchScreen: View {
             startCountdown(next)
         } else {
             endState = .ended(next)
+        }
+    }
+
+    /// Count the seconds played; the server answers whether watching may go on.
+    private func heartbeat(_ seconds: Int) async {
+        guard let api = session.api else { return }
+        do {
+            let st: ScreenTime = try await api.send("POST", "/me/screen-time/heartbeat", body: HeartbeatBody(seconds: seconds))
+            session.updateScreenTime(st)
+            if !st.allowedNow, let reason = st.reason {
+                save(controller.currentSeconds, completed: false)
+                controller.player.pause()
+                blockedReason = reason
+            }
+        } catch {
+            // A moment without network: the next heartbeat carries on.
         }
     }
 

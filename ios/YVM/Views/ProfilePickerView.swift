@@ -1,4 +1,3 @@
-import SafariServices
 import SwiftUI
 
 struct ProfilePickerView: View {
@@ -78,7 +77,7 @@ struct ProfilePickerView: View {
                 Task { await signIn(profile, pin: pin) }
             }
         }
-        .sheet(isPresented: $showAdmin) { AdminSheet() }
+        .fullScreenCover(isPresented: $showAdmin) { AdminSheet() }
     }
 
     private func load() async {
@@ -134,32 +133,4 @@ struct AdminButton: View {
         }
         .buttonStyle(.plain)
     }
-}
-
-struct AdminSheet: View {
-    @EnvironmentObject private var session: Session
-
-    var body: some View {
-        if let url = session.serverURL.flatMap({ URL(string: $0.absoluteString + "/admin") }) {
-            SafariView(url: url).ignoresSafeArea()
-        } else {
-            Text(L("admin.noServer"))
-        }
-    }
-}
-
-struct SafariView: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> SFSafariViewController {
-        let config = SFSafariViewController.Configuration()
-        config.entersReaderIfAvailable = false
-        let vc = SFSafariViewController(url: url, configuration: config)
-        vc.preferredBarTintColor = UIColor(Theme.background)
-        vc.preferredControlTintColor = UIColor(Theme.accent)
-        vc.dismissButtonStyle = .close
-        return vc
-    }
-
-    func updateUIViewController(_ vc: SFSafariViewController, context: Context) {}
 }

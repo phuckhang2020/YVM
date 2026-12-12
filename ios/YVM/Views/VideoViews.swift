@@ -75,6 +75,8 @@ struct VideoRowView: View {
     let videos: [VideoCard]
     let categoryId: Int?
     let category: Category?
+    /// A parent's playlist: videos open in playlist order and "See all" opens the playlist.
+    var playlist: PlaylistDetail? = nil
 
     var body: some View {
         if !videos.isEmpty {
@@ -82,7 +84,13 @@ struct VideoRowView: View {
                 HStack {
                     Text(title).font(.title3.bold())
                     Spacer()
-                    if let category, category.videoCount > videos.count {
+                    if let playlist {
+                        NavigationLink {
+                            PlaylistScreen(playlistId: playlist.id, title: playlist.name)
+                        } label: {
+                            Text(L("common.seeAll")).font(.subheadline.weight(.medium)).foregroundColor(Theme.muted)
+                        }
+                    } else if let category, category.videoCount > videos.count {
                         NavigationLink {
                             CategoryScreen(category: category)
                         } label: {
@@ -95,7 +103,7 @@ struct VideoRowView: View {
                     LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(videos) { video in
                             NavigationLink {
-                                WatchScreen(videoId: video.id, categoryId: categoryId)
+                                WatchScreen(videoId: video.id, categoryId: categoryId, playlistId: playlist?.id)
                             } label: {
                                 VideoCardView(video: video).frame(width: 260)
                             }
@@ -113,6 +121,7 @@ struct VideoRowView: View {
 struct VideoGrid: View {
     let videos: [VideoCard]
     let categoryId: Int?
+    var playlistId: Int? = nil
     let onReachEnd: () -> Void
 
     private let columns = [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)]
@@ -121,7 +130,7 @@ struct VideoGrid: View {
         LazyVGrid(columns: columns, spacing: 24) {
             ForEach(videos) { video in
                 NavigationLink {
-                    WatchScreen(videoId: video.id, categoryId: categoryId)
+                    WatchScreen(videoId: video.id, categoryId: categoryId, playlistId: playlistId)
                 } label: {
                     VideoCardView(video: video)
                 }
