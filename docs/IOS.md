@@ -1,8 +1,20 @@
 # App YVM cho iPhone (cài bằng eSign)
 
-App chỉ để xem: chọn hồ sơ, trang chủ theo danh mục, tìm kiếm, đã xem, trình phát của iOS
-(Picture in Picture, AirPlay, xoay ngang), xem tiếp từ vị trí cũ, tự phát kế tiếp.
-Nút **Quản trị** mở trang quản trị web ngay trong app (cần mật khẩu quản trị). Yêu cầu iOS 15 trở lên.
+App để cả nhà xem: chọn hồ sơ, trang chủ theo danh mục và playlist, tìm kiếm, đã xem, trình phát của iOS
+(Picture in Picture, AirPlay, xoay ngang), xem tiếp từ vị trí cũ, tự phát kế tiếp, giới hạn thời gian xem,
+tải video về máy để xem khi không có mạng.
+Nút **Quản trị** hỏi mật khẩu ngay trong app rồi mở trang quản trị trong app (không chuyển sang Safari);
+mật khẩu chỉ được nhớ đến khi tắt app. Yêu cầu iOS 15 trở lên.
+
+## Xem offline
+
+1. Trong Quản trị → Hồ sơ → Sửa, bật **Cho tải video về iPhone để xem offline** cho hồ sơ đó.
+2. Trong app, mở video → **Tải về máy**. Video tiếp tục tải khi app ở nền. Danh sách nằm ở tab **Đã tải**
+   (vuốt sang trái để xóa).
+3. Khi không vào được máy chủ, app hiện ngay danh sách video đã tải của hồ sơ đang dùng.
+4. Mỗi lần kết nối lại, app hỏi máy chủ: video bị ẩn, bỏ khỏi danh mục hoặc hồ sơ bị tắt quyền tải sẽ tự xóa khỏi iPhone.
+   Vị trí đang xem và thời gian xem lúc offline được gửi lên máy chủ.
+5. Giới hạn thời gian xem vẫn áp dụng khi offline, theo con số máy chủ gửi lần cuối.
 
 ## Cài lần đầu
 
@@ -39,6 +51,8 @@ Bản build của mọi nhánh cũng có trong tab Actions → ios-build → Art
 | "Không kết nối được máy chủ" | PC bật chưa; điện thoại cùng Wi-Fi; hoặc app Tailscale đang bật khi dùng địa chỉ `ts.net` |
 | Ở nhà dùng địa chỉ `192.168...` không được | Cài đặt → Quyền riêng tư → Mạng cục bộ → bật YVM |
 | App không mở được sau vài ngày | Chứng chỉ trong eSign hết hạn hoặc bị thu hồi: ký lại và cài lại |
+| Video dừng và hiện "Hết giờ xem rồi" | Hồ sơ đã dùng hết số phút hôm nay: Quản trị → Hồ sơ → +15 phút hoặc +30 phút |
+| Nút "Tải về máy" không hiện | Quản trị → Hồ sơ → Sửa → bật "Cho tải video về iPhone" |
 | "Không thể truy cập máy chủ" | Cả hai máy chủ đều không trả lời: bấm Thử lại, hoặc Cài đặt máy chủ để sửa địa chỉ |
 | Muốn đổi máy chủ | Màn chọn hồ sơ → nút `…` → Cài đặt máy chủ (hoặc ảnh đại diện → Cài đặt máy chủ) |
 | Biết đang dùng máy chủ nào | Bấm ảnh đại diện: dòng "Đang dùng: Ở nhà / Tailscale" |

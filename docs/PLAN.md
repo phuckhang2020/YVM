@@ -18,11 +18,11 @@ Quy tắc: mỗi phase một nhánh `phase-N-ten`, đạt hết "Xong khi" mới
 | 7 | Tailscale, PWA, chạy thử, đóng băng API v1 | `phase-7-stabilize` | Đang chạy thử |
 | 8 | App iOS (eSign) | `phase-8-ios` | Xong (chờ thử trên iPhone) |
 | 9 | Nền tảng: sửa lỗi toàn màn hình iOS, hai máy chủ, múi giờ, song ngữ Việt/Anh | `phase-9-foundation` | Xong |
-| 10 | Quản trị tích hợp trong app iOS | `phase-10-ios-admin` | Chưa |
-| 11 | Playlist do bố mẹ tạo | `phase-11-playlists` | Chưa |
-| 12 | Giới hạn thời gian xem theo hồ sơ | `phase-12-screen-time` | Chưa |
-| 13 | Theo dõi kênh có duyệt, tự cập nhật yt-dlp | `phase-13-channels` | Chưa |
-| 14 | Tải video về iPhone để xem offline | `phase-14-offline` | Chưa |
+| 10 | Quản trị tích hợp trong app iOS | `phase-10-14` | Xong |
+| 11 | Playlist do bố mẹ tạo | `phase-10-14` | Xong |
+| 12 | Giới hạn thời gian xem theo hồ sơ | `phase-10-14` | Xong |
+| 13 | Theo dõi kênh có duyệt, tự cập nhật yt-dlp | `phase-10-14` | Xong |
+| 14 | Tải video về iPhone để xem offline | `phase-10-14` | Xong (chờ thử trên iPhone) |
 
 ## Xong khi
 
@@ -36,3 +36,8 @@ Quy tắc: mỗi phase một nhánh `phase-N-ten`, đạt hết "Xong khi" mới
 - **Phase 7:** PWA (icon TV, cài lên màn hình chính), API v1 khóa theo `docs/api-v1.json`, mẫu báo lỗi GitHub, hướng dẫn chạy thử `docs/TRIAL.md`, Tailscale + HTTPS (`tailscale serve`).
 - **Phase 8:** app SwiftUI iOS 15+ (máy chủ, hồ sơ + PIN, trang chủ, danh mục, tìm kiếm, đã xem, trình phát AVPlayer có PiP, tiến độ, tự phát kế tiếp, nút Quản trị); build IPA không ký trên GitHub Actions và tự đăng lên release `ios-latest`. Hướng dẫn: `docs/IOS.md`.
 - **Phase 9:** app iOS không dừng video khi phóng to toàn màn hình hoặc vào PiP; app lưu máy chủ ở nhà và máy chủ Tailscale, thử máy chủ ưu tiên trước (3 giây) rồi chuyển máy chủ còn lại, cả hai hỏng thì báo "Không thể truy cập máy chủ"; cài đặt múi giờ; song ngữ Việt/Anh cho web, quản trị và app, chọn trong Quản trị → Cài đặt (`GET /api/v1/config`); CI kiểm tra đủ khóa dịch.
+- **Phase 10:** app iOS đăng nhập quản trị ngay trong app (mật khẩu chỉ giữ trong bộ nhớ), mở `/admin?embed=1` trong WKWebView với token đặt sẵn; ở chế độ nhúng, trang web có nút "Đóng" thay cho "Về trang xem video".
+- **Phase 11:** bảng `playlists`, `playlist_videos`, `playlist_profiles` (migration 0005); hồ sơ được gán xem được mọi video trong playlist kể cả ngoài danh mục, video ẩn vẫn ẩn; hồ sơ "xem tất cả" thấy mọi playlist; trang Quản trị → Playlist (sắp xếp, tìm và thêm video, gán hồ sơ); trang chủ có hàng cho từng playlist; video kế tiếp đi theo thứ tự playlist (web và iOS).
+- **Phase 12:** phút cho ngày thường và cuối tuần, khung giờ được xem (qua nửa đêm được), tính theo múi giờ trong Cài đặt; web và app gửi nhịp đếm khoảng 15 giây khi đang phát; máy chủ chặn chi tiết video và file video (403 `screen_time_up` / `outside_allowed_hours`); Quản trị → Hồ sơ hiện số phút hôm nay và nút +15 / +30 phút.
+- **Phase 13:** theo dõi kênh (link @tên hoặc /channel/UC…), lần đầu lấy 10 video mới nhất, sau đó kiểm tra theo chu kỳ (mặc định 6 giờ), bỏ qua Shorts và livestream; mọi video mới vào danh sách chờ, chỉ tải khi bố mẹ duyệt; yt-dlp tự kiểm tra PyPI mỗi đêm 3–5 giờ, cài vào `C:\YVM\data\pyext` rồi tự khởi động lại; Cài đặt có nút "Kiểm tra và cập nhật ngay".
+- **Phase 14:** hồ sơ có tùy chọn "Cho tải video về iPhone"; app tải bằng phiên tải nền của iOS, tab "Đã tải", phát file trên máy, khi không có mạng vẫn mở được video đã tải; mỗi lần kết nối lại, app hỏi máy chủ và xóa video đã bị thu hồi, gửi tiến độ và thời gian xem offline; giới hạn giờ vẫn áp dụng khi offline theo con số máy chủ gửi lần cuối.
