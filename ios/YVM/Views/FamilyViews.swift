@@ -125,6 +125,8 @@ struct OfflineButton: View {
                     }
                     .accessibilityLabel(L("common.cancel"))
                 }
+            case let .failed(reason):
+                OfflineRetryRow(profileId: me.id, videoId: video.id, reason: reason)
             case .saved:
                 Button {
                     confirmDelete = true
@@ -136,6 +138,36 @@ struct OfflineButton: View {
                     Button(L("off.delete"), role: .destructive) { store.delete(profileId: me.id, videoId: video.id) }
                     Button(L("common.cancel"), role: .cancel) {}
                 }
+            }
+        }
+    }
+}
+
+/// A download that stopped: the reason and "Try again" (a fresh link is fetched from the server).
+struct OfflineRetryRow: View {
+    @EnvironmentObject private var session: Session
+    @ObservedObject private var store = OfflineStore.shared
+    let profileId: Int
+    let videoId: Int
+    let reason: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(L("off.failed"), systemImage: "exclamationmark.triangle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundColor(Theme.accent)
+            Text(reason).font(.caption2).foregroundColor(Theme.muted).lineLimit(3)
+            HStack(spacing: 10) {
+                Button(L("common.retry")) {
+                    Task {
+                        if let api = session.api { await store.retry(profileId: profileId, videoId: videoId, api: api) }
+                    }
+                }
+                .buttonStyle(PillButtonStyle(filled: false))
+                .disabled(session.api == nil || session.reachability != .ok)
+                Button(L("off.delete"), role: .destructive) { store.delete(profileId: profileId, videoId: videoId) }
+                    .font(.caption)
+                    .buttonStyle(.borderless)
             }
         }
     }
@@ -181,7 +213,12 @@ struct DownloadsScreen: View {
                             OfflineThumbnail(video: item).frame(width: 110)
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(item.title).font(.subheadline).lineLimit(2)
-                                ProgressView(value: store.progress[item.id] ?? 0).tint(Theme.accent)
+                                if let failure = item.failure {
+                                    OfflineRetryRow(profileId: item.profileId, videoId: item.videoId, reason: failure)
+                                } else {
+                                    ProgressView(value: store.progress[item.id] ?? 0).tint(Theme.accent)
+                                    Text(L("off.keepOpen")).font(.caption2).foregroundColor(Theme.muted)
+                                }
                             }
                         }
                         .listRowBackground(Theme.background)

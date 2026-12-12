@@ -18,6 +18,8 @@ struct OfflineVideo: Codable, Identifiable, Hashable {
     var complete: Bool
     var bytes: Int64
     let savedAt: Date
+    /// Why the download stopped (shown with a "Try again" button). Nil while it runs or once saved.
+    var failure: String? = nil
 }
 
 struct SavedProfile: Codable, Equatable {
@@ -40,6 +42,7 @@ final class OfflineStore: ObservableObject {
     enum Status: Equatable {
         case none
         case downloading(Double)
+        case failed(String)
         case saved
     }
 
@@ -126,6 +129,7 @@ final class OfflineStore: ObservableObject {
     func status(profileId: Int, videoId: Int) -> Status {
         guard let item = entry(profileId: profileId, videoId: videoId) else { return .none }
         if item.complete { return .saved }
+        if let failure = item.failure { return .failed(failure) }
         return .downloading(progress[item.id] ?? 0)
     }
 
@@ -175,9 +179,26 @@ final class OfflineStore: ObservableObject {
         persist()
     }
 
-    func failed(key: String) {
-        guard let ids = Self.parse(key) else { return }
-        delete(profileId: ids.0, videoId: ids.1)
+    /// Keep the entry with the reason, so the user sees what went wrong and can try again
+    /// (before 1.2.0 a failed download vanished without a word).
+    func failed(key: String, reason: String) {
+        guard let i = videos.firstIndex(where: { $0.id == key }), !videos[i].complete else { return }
+        videos[i].failure = reason
+        progress[key] = nil
+        if let ids = Self.parse(key) { try? FileManager.default.removeItem(at: Self.videoFile(ids.0, ids.1)) }
+        persist()
+    }
+
+    /// Start a failed download again with a fresh link from the server.
+    func retry(profileId: Int, videoId: Int, api: APIClient) async {
+        do {
+            let video: VideoDetail = try await api.get("/me/videos/\(videoId)")
+            delete(profileId: profileId, videoId: videoId)
+            await download(video, profileId: profileId, api: api)
+        } catch {
+            let key = Self.key(profileId, videoId)
+            failed(key: key, reason: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+        }
     }
 
     func delete(profileId: Int, videoId: Int) {
@@ -192,8 +213,8 @@ final class OfflineStore: ObservableObject {
     /// After a restart: unfinished entries whose download task is gone will never finish.
     func reconcile() async {
         let active = await OfflineDownloader.shared.activeKeys()
-        let stale = videos.filter { !$0.complete && !active.contains($0.id) }
-        for item in stale { delete(profileId: item.profileId, videoId: item.videoId) }
+        let stale = videos.filter { !$0.complete && $0.failure == nil && !active.contains($0.id) }
+        for item in stale { failed(key: item.id, reason: L("off.interrupted")) }
     }
 
     // MARK: progress
@@ -368,7 +389,7 @@ final class OfflineDownloader: NSObject, URLSessionDownloadDelegate {
         guard let key = downloadTask.taskDescription, let ids = OfflineStore.parse(key) else { return }
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
-            Task { @MainActor in OfflineStore.shared.failed(key: key) }
+            Task { @MainActor in OfflineStore.shared.failed(key: key, reason: L("err.status", ["status": status])) }
             return
         }
         // The temporary file disappears when this method returns: move it now.
@@ -382,14 +403,19 @@ final class OfflineDownloader: NSObject, URLSessionDownloadDelegate {
             let bytes = Int64(size)
             Task { @MainActor in OfflineStore.shared.finished(key: key, bytes: bytes) }
         } catch {
-            Task { @MainActor in OfflineStore.shared.failed(key: key) }
+            let reason = error.localizedDescription
+            Task { @MainActor in OfflineStore.shared.failed(key: key, reason: reason) }
         }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let error, let key = task.taskDescription else { return }
-        if (error as? URLError)?.code == .cancelled { return }
-        Task { @MainActor in OfflineStore.shared.failed(key: key) }
+        let urlError = error as? URLError
+        // Cancelled by the app (delete) is not a failure; cancelled because the user swiped the
+        // app away shows up later as "interrupted" (see reconcile).
+        if urlError?.code == .cancelled { return }
+        let reason = error.localizedDescription
+        Task { @MainActor in OfflineStore.shared.failed(key: key, reason: reason) }
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
