@@ -56,3 +56,14 @@ Bản build của mọi nhánh cũng có trong tab Actions → ios-build → Art
 | "Không thể truy cập máy chủ" | Cả hai máy chủ đều không trả lời: bấm Thử lại, hoặc Cài đặt máy chủ để sửa địa chỉ |
 | Muốn đổi máy chủ | Màn chọn hồ sơ → nút `…` → Cài đặt máy chủ (hoặc ảnh đại diện → Cài đặt máy chủ) |
 | Biết đang dùng máy chủ nào | Bấm ảnh đại diện: dòng "Đang dùng: Ở nhà / Tailscale" |
+
+## Phiên bản và báo lỗi
+
+- Mỗi bản build có số riêng, hiện ở cuối màn chọn hồ sơ: "Phiên bản 1.1.0 (số build)". Số build là
+  số lần chạy GitHub Actions, ghi trong mô tả của release `ios-latest`. Nếu số trong app nhỏ hơn số trên release
+  thì iPhone vẫn đang chạy bản cũ: xóa app, tải lại IPA, ký và cài lại.
+- Máy chủ ghi phiên bản app của từng thiết bị vào `C:\YVM\data\logs\api.log` (dòng `Client ios ...`).
+- Khi app văng: Cài đặt → Quyền riêng tư & Bảo mật → Phân tích & Cải tiến → Dữ liệu phân tích → mở mục
+  bắt đầu bằng `YVM-` → nút Chia sẻ → gửi nội dung cho người sửa lỗi.
+- CI chạy app trên trình giả lập iPhone SE (iOS mới nhất: cài máy chủ, PIN, đổi hồ sơ, xem đến khi hết giờ;
+  iOS 16.4: mở app và vào trang chủ). iOS 15 không còn trình giả lập trên CI.
