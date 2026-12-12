@@ -24,8 +24,13 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(home.waitForExistence(timeout: 30), "server setup screen did not appear")
         shot(app, "1-setup")
         home.tap()
-        home.typeText("http://127.0.0.1:8080")
-        app.buttons["server.save"].tap()
+        // Return closes the keyboard: on the small iPhone SE screen it can cover the Save button,
+        // and a tap there lands on a key instead (seen as "profile picker did not appear").
+        home.typeText("http://127.0.0.1:8080\n")
+        let save = app.buttons["server.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
 
         // 2. Profile picker (the app crashed here on older devices)
         let parent = app.buttons["profile.Mẹ Test"]
