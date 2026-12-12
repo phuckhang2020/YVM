@@ -7,10 +7,23 @@ from app import __version__
 from app.api.deps import AdminDep, DbSession
 from app.api.v1.health import _yt_dlp_version
 from app.config import get_settings
-from app.models import DownloadJob, JobStatus, Video
-from app.models.settings import ADMIN_PASSWORD_HASH, DEFAULT_QUALITY, LANGUAGE, MIN_FREE_GB, TIMEZONE
-from app.schemas import JobCounts, PasswordChange, SettingsOut, SettingsPatch, SystemOut
-from app.services import app_settings
+from datetime import datetime
+
+from app.models import ChannelItem, DownloadJob, ItemStatus, JobStatus, Video
+from app.models.settings import (
+    ADMIN_PASSWORD_HASH,
+    DEFAULT_QUALITY,
+    LANGUAGE,
+    MIN_FREE_GB,
+    TIMEZONE,
+    YTDLP_AUTO_UPDATE,
+    YTDLP_LAST_CHECK,
+    YTDLP_LAST_RESULT,
+    YTDLP_LATEST,
+    YTDLP_UPDATE_REQUESTED,
+)
+from app.schemas import JobCounts, PasswordChange, SettingsOut, SettingsPatch, SystemOut, YtDlpOut, YtDlpPatch
+from app.services import app_settings, ytdlp_update
 from app.services.security import hash_secret, login_throttle, verify_secret
 
 router = APIRouter(prefix="/admin", tags=["admin: system"])
@@ -35,7 +48,48 @@ def system(_: AdminDep, session: DbSession):
             running=counts.get(JobStatus.RUNNING, 0),
             failed=counts.get(JobStatus.FAILED, 0),
         ),
+        pending_channel_items=session.scalar(
+            select(func.count(ChannelItem.id)).where(ChannelItem.status == ItemStatus.PENDING)
+        )
+        or 0,
     )
+
+
+def _ytdlp_out(session) -> YtDlpOut:
+    last = app_settings.get_value(session, YTDLP_LAST_CHECK)
+    try:
+        last_at = datetime.fromisoformat(last) if last else None
+    except ValueError:
+        last_at = None
+    return YtDlpOut(
+        loaded_version=ytdlp_update.loaded_version(),
+        installed_version=ytdlp_update.installed_marker(),
+        latest_version=app_settings.get_value(session, YTDLP_LATEST),
+        auto_update=ytdlp_update.auto_update_enabled(session),
+        last_check_at=last_at,
+        last_result=app_settings.get_value(session, YTDLP_LAST_RESULT),
+        update_requested=app_settings.get_value(session, YTDLP_UPDATE_REQUESTED) == "1",
+    )
+
+
+@router.get("/yt-dlp", response_model=YtDlpOut, summary="yt-dlp version and automatic update status")
+def ytdlp_status(_: AdminDep, session: DbSession):
+    return _ytdlp_out(session)
+
+
+@router.patch("/yt-dlp", response_model=YtDlpOut)
+def ytdlp_settings(body: YtDlpPatch, _: AdminDep, session: DbSession):
+    app_settings.set_value(session, YTDLP_AUTO_UPDATE, "1" if body.auto_update else "0")
+    session.commit()
+    return _ytdlp_out(session)
+
+
+@router.post("/yt-dlp/update", response_model=YtDlpOut, status_code=status.HTTP_202_ACCEPTED,
+             summary="Ask the worker to check for a new yt-dlp now")
+def ytdlp_update_now(_: AdminDep, session: DbSession):
+    app_settings.set_value(session, YTDLP_UPDATE_REQUESTED, "1")
+    session.commit()
+    return _ytdlp_out(session)
 
 
 def _settings_out(session) -> SettingsOut:

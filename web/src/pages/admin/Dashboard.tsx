@@ -45,6 +45,15 @@ export default function Dashboard() {
         />
       </div>
 
+      {(system.pending_channel_items ?? 0) > 0 && (
+        <Card className="mt-4 flex flex-wrap items-center gap-3">
+          <Badge tone="yellow">{t("dash.pendingChannel", { n: system.pending_channel_items ?? 0 })}</Badge>
+          <Link to="/admin/channels" className="ml-auto text-sm font-medium text-muted hover:text-fg">
+            {t("dash.review")}
+          </Link>
+        </Card>
+      )}
+
       {(system.jobs.queued > 0 || system.jobs.running > 0 || system.jobs.failed > 0) && (
         <Card className="mt-4 flex flex-wrap items-center gap-3">
           {system.jobs.running + system.jobs.queued > 0 && <Badge tone="blue">{t("dash.activeJobs", { n: system.jobs.running + system.jobs.queued })}</Badge>}

@@ -81,8 +81,22 @@ def categories_with_counts(session: Session, categories: list[Category], visible
     ]
 
 
-def admin_profile(p: Profile) -> AdminProfile:
-    return AdminProfile(
+def admin_profile(p: Profile, session: Session | None = None) -> AdminProfile:
+    from app.models import playlist_profiles
+    from app.services import screen_time
+
+    extra = {}
+    if session is not None:
+        st = screen_time.status(session, p)
+        extra = {
+            "today_used_sec": st.used_sec,
+            "today_limit_sec": st.limit_sec,
+            "today_bonus_min": st.bonus_min,
+            "playlist_ids": sorted(
+                session.scalars(select(playlist_profiles.c.playlist_id).where(playlist_profiles.c.profile_id == p.id))
+            ),
+        }
+    return AdminProfile(**extra,
         id=p.id,
         name=p.name,
         avatar=p.avatar,
@@ -91,4 +105,9 @@ def admin_profile(p: Profile) -> AdminProfile:
         autoplay_next=p.autoplay_next,
         category_ids=sorted(c.id for c in p.categories),
         created_at=p.created_at,
+        limit_weekday_min=p.limit_weekday_min,
+        limit_weekend_min=p.limit_weekend_min,
+        allowed_start=p.allowed_start,
+        allowed_end=p.allowed_end,
+        allow_offline=p.allow_offline,
     )

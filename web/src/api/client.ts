@@ -23,6 +23,16 @@ export type AdminProfile = Schemas["AdminProfile"];
 export type Preview = Schemas["PreviewOut"];
 export type PreviewItem = Schemas["PreviewItemOut"];
 export type AppSettings = Schemas["SettingsOut"];
+export type PlaylistSummary = Schemas["PlaylistSummary"];
+export type PlaylistDetail = Schemas["PlaylistDetail"];
+export type ScreenTime = Schemas["ScreenTimeOut"];
+export type AdminPlaylist = Schemas["AdminPlaylist"];
+export type Channel = Schemas["ChannelOut"];
+export type ChannelItem = Schemas["ChannelItemOut"];
+export type YtDlpStatus = Schemas["YtDlpOut"];
+
+/** Codes the server uses when the daily limit or allowed hours say "not now". */
+export const SCREEN_TIME_CODES = ["screen_time_up", "outside_allowed_hours"];
 
 const PROFILE_TOKEN = "yvm.profileToken";
 const ADMIN_TOKEN = "yvm.adminToken";

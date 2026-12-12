@@ -14,11 +14,107 @@
         "title": "AdminLogin",
         "type": "object"
       },
+      "AdminPlaylist": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Profile Ids",
+            "type": "array"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "video_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Video Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "sort_order",
+          "video_ids",
+          "profile_ids",
+          "thumb_url",
+          "created_at"
+        ],
+        "title": "AdminPlaylist",
+        "type": "object"
+      },
       "AdminProfile": {
         "properties": {
           "all_categories": {
             "title": "All Categories",
             "type": "boolean"
+          },
+          "allow_offline": {
+            "default": false,
+            "title": "Allow Offline",
+            "type": "boolean"
+          },
+          "allowed_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed End"
+          },
+          "allowed_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Start"
           },
           "autoplay_next": {
             "title": "Autoplay Next",
@@ -55,9 +151,60 @@
             "title": "Id",
             "type": "integer"
           },
+          "limit_weekday_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Weekday Min"
+          },
+          "limit_weekend_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Weekend Min"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "playlist_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Playlist Ids",
+            "type": "array"
+          },
+          "today_bonus_min": {
+            "default": 0,
+            "title": "Today Bonus Min",
+            "type": "integer"
+          },
+          "today_limit_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Limit Sec"
+          },
+          "today_used_sec": {
+            "default": 0,
+            "title": "Today Used Sec",
+            "type": "integer"
           }
         },
         "required": [
@@ -231,6 +378,22 @@
           "page_size"
         ],
         "title": "AdminVideoPage",
+        "type": "object"
+      },
+      "BonusIn": {
+        "properties": {
+          "minutes": {
+            "description": "Extra minutes for today (negative takes them back)",
+            "maximum": 600.0,
+            "minimum": -600.0,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "title": "BonusIn",
         "type": "object"
       },
       "CategoryIn": {
@@ -464,6 +627,289 @@
         "title": "CategoryWithCount",
         "type": "object"
       },
+      "ChannelIn": {
+        "properties": {
+          "category_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Category Ids",
+            "type": "array"
+          },
+          "check_every_hours": {
+            "default": 6,
+            "maximum": 168.0,
+            "minimum": 1.0,
+            "title": "Check Every Hours",
+            "type": "integer"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "url": {
+            "description": "youtube.com/@name, /channel/UC... or @name",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "ChannelIn",
+        "type": "object"
+      },
+      "ChannelItemOut": {
+        "properties": {
+          "channel_id": {
+            "title": "Channel Id",
+            "type": "integer"
+          },
+          "channel_name": {
+            "title": "Channel Name",
+            "type": "string"
+          },
+          "duration_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Sec"
+          },
+          "found_at": {
+            "format": "date-time",
+            "title": "Found At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ItemStatus"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "upload_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Date"
+          },
+          "youtube_id": {
+            "title": "Youtube Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel_id",
+          "channel_name",
+          "youtube_id",
+          "title",
+          "duration_sec",
+          "upload_date",
+          "thumbnail_url",
+          "status",
+          "job_id",
+          "found_at"
+        ],
+        "title": "ChannelItemOut",
+        "type": "object"
+      },
+      "ChannelOut": {
+        "properties": {
+          "category_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Category Ids",
+            "type": "array"
+          },
+          "check_every_hours": {
+            "title": "Check Every Hours",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pending_count": {
+            "title": "Pending Count",
+            "type": "integer"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "youtube_channel_id": {
+            "title": "Youtube Channel Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "youtube_channel_id",
+          "name",
+          "url",
+          "category_ids",
+          "quality",
+          "check_every_hours",
+          "enabled",
+          "last_checked_at",
+          "last_error",
+          "pending_count",
+          "created_at"
+        ],
+        "title": "ChannelOut",
+        "type": "object"
+      },
+      "ChannelPatch": {
+        "properties": {
+          "category_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Ids"
+          },
+          "check_every_hours": {
+            "anyOf": [
+              {
+                "maximum": 168.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Every Hours"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          }
+        },
+        "title": "ChannelPatch",
+        "type": "object"
+      },
       "DatabaseHealth": {
         "properties": {
           "error": {
@@ -595,6 +1041,64 @@
           "tools"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "HeartbeatIn": {
+        "properties": {
+          "seconds": {
+            "description": "Seconds played since the last heartbeat (counted up to 30)",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seconds"
+        ],
+        "title": "HeartbeatIn",
+        "type": "object"
+      },
+      "ItemStatus": {
+        "enum": [
+          "pending",
+          "approved",
+          "rejected"
+        ],
+        "title": "ItemStatus",
+        "type": "string"
+      },
+      "ItemsDecision": {
+        "properties": {
+          "category_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Override the channel's categories",
+            "title": "Category Ids"
+          },
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "ItemsDecision",
         "type": "object"
       },
       "JobCounts": {
@@ -750,6 +1254,11 @@
             "title": "All Categories",
             "type": "boolean"
           },
+          "allow_offline": {
+            "default": false,
+            "title": "Allow Offline",
+            "type": "boolean"
+          },
           "autoplay_next": {
             "title": "Autoplay Next",
             "type": "boolean"
@@ -809,6 +1318,90 @@
         "title": "NextVideoOut",
         "type": "object"
       },
+      "OfflineCheckIn": {
+        "properties": {
+          "video_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2000,
+            "title": "Video Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "video_ids"
+        ],
+        "title": "OfflineCheckIn",
+        "type": "object"
+      },
+      "OfflineCheckOut": {
+        "properties": {
+          "allow_offline": {
+            "title": "Allow Offline",
+            "type": "boolean"
+          },
+          "allowed": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Allowed",
+            "type": "array"
+          },
+          "revoked": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Revoked",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allow_offline",
+          "allowed",
+          "revoked"
+        ],
+        "title": "OfflineCheckOut",
+        "type": "object"
+      },
+      "OfflineTimeEntry": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "seconds": {
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "seconds"
+        ],
+        "title": "OfflineTimeEntry",
+        "type": "object"
+      },
+      "OfflineTimeIn": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/OfflineTimeEntry"
+            },
+            "maxItems": 31,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "OfflineTimeIn",
+        "type": "object"
+      },
       "PasswordChange": {
         "properties": {
           "current_password": {
@@ -827,6 +1420,230 @@
           "new_password"
         ],
         "title": "PasswordChange",
+        "type": "object"
+      },
+      "PlaylistDetail": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VideoCard"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "video_count": {
+            "title": "Video Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "video_count",
+          "thumb_url",
+          "items"
+        ],
+        "title": "PlaylistDetail",
+        "type": "object"
+      },
+      "PlaylistIn": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "profile_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Profile Ids",
+            "type": "array"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "video_ids": {
+            "default": [],
+            "description": "In playing order",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 1000,
+            "title": "Video Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PlaylistIn",
+        "type": "object"
+      },
+      "PlaylistPatch": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "profile_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Ids"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          },
+          "video_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 1000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Full list in playing order",
+            "title": "Video Ids"
+          }
+        },
+        "title": "PlaylistPatch",
+        "type": "object"
+      },
+      "PlaylistSummary": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "video_count": {
+            "title": "Video Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "video_count",
+          "thumb_url"
+        ],
+        "title": "PlaylistSummary",
         "type": "object"
       },
       "PreferencesPatch": {
@@ -953,6 +1770,35 @@
             "title": "All Categories",
             "type": "boolean"
           },
+          "allow_offline": {
+            "default": false,
+            "title": "Allow Offline",
+            "type": "boolean"
+          },
+          "allowed_end": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed End"
+          },
+          "allowed_start": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Start"
+          },
           "autoplay_next": {
             "default": false,
             "title": "Autoplay Next",
@@ -977,6 +1823,32 @@
             },
             "title": "Category Ids",
             "type": "array"
+          },
+          "limit_weekday_min": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Weekday Min"
+          },
+          "limit_weekend_min": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Weekend Min"
           },
           "name": {
             "maxLength": 100,
@@ -1032,6 +1904,43 @@
             ],
             "title": "All Categories"
           },
+          "allow_offline": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Offline"
+          },
+          "allowed_end": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null clears the window",
+            "title": "Allowed End"
+          },
+          "allowed_start": {
+            "anyOf": [
+              {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null clears the window",
+            "title": "Allowed Start"
+          },
           "autoplay_next": {
             "anyOf": [
               {
@@ -1073,6 +1982,34 @@
             "default": false,
             "title": "Clear Pin",
             "type": "boolean"
+          },
+          "limit_weekday_min": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null clears the limit",
+            "title": "Limit Weekday Min"
+          },
+          "limit_weekend_min": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null clears the limit",
+            "title": "Limit Weekend Min"
           },
           "name": {
             "anyOf": [
@@ -1210,6 +2147,102 @@
         "title": "PublicConfig",
         "type": "object"
       },
+      "ScreenTimeOut": {
+        "description": "limited=False: no limit and no window. remaining_sec/limit_sec are null without a daily limit.",
+        "properties": {
+          "allowed_now": {
+            "title": "Allowed Now",
+            "type": "boolean"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "limit_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Sec"
+          },
+          "limited": {
+            "title": "Limited",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null, screen_time_up or outside_allowed_hours",
+            "title": "Reason"
+          },
+          "remaining_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Sec"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "used_sec": {
+            "title": "Used Sec",
+            "type": "integer"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "window_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          }
+        },
+        "required": [
+          "limited",
+          "allowed_now",
+          "reason",
+          "day",
+          "used_sec",
+          "limit_sec",
+          "remaining_sec",
+          "window_start",
+          "window_end",
+          "timezone"
+        ],
+        "title": "ScreenTimeOut",
+        "type": "object"
+      },
       "SettingsOut": {
         "properties": {
           "allowed_languages": {
@@ -1335,6 +2368,11 @@
           },
           "min_free_gb": {
             "title": "Min Free Gb",
+            "type": "integer"
+          },
+          "pending_channel_items": {
+            "default": 0,
+            "title": "Pending Channel Items",
             "type": "integer"
           },
           "video_count": {
@@ -1764,6 +2802,98 @@
         ],
         "title": "VideoStatus",
         "type": "string"
+      },
+      "YtDlpOut": {
+        "properties": {
+          "auto_update": {
+            "title": "Auto Update",
+            "type": "boolean"
+          },
+          "installed_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed Version"
+          },
+          "last_check_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check At"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Result"
+          },
+          "latest_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Version"
+          },
+          "loaded_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loaded Version"
+          },
+          "update_requested": {
+            "title": "Update Requested",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "loaded_version",
+          "installed_version",
+          "latest_version",
+          "auto_update",
+          "last_check_at",
+          "last_result",
+          "update_requested"
+        ],
+        "title": "YtDlpOut",
+        "type": "object"
+      },
+      "YtDlpPatch": {
+        "properties": {
+          "auto_update": {
+            "title": "Auto Update",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "auto_update"
+        ],
+        "title": "YtDlpPatch",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -1945,6 +3075,390 @@
         "summary": "Update Category",
         "tags": [
           "admin: library"
+        ]
+      }
+    },
+    "/api/v1/admin/channel-items": {
+      "get": {
+        "operationId": "list_channel_items_api_v1_admin_channel_items_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ItemStatus",
+              "default": "pending"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelItemOut"
+                  },
+                  "title": "Response List Channel Items Api V1 Admin Channel Items Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Channel Items",
+        "tags": [
+          "admin: channels"
+        ]
+      }
+    },
+    "/api/v1/admin/channel-items/approve": {
+      "post": {
+        "operationId": "approve_items_api_v1_admin_channel_items_approve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemsDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobOut"
+                  },
+                  "title": "Response Approve Items Api V1 Admin Channel Items Approve Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Approve: queue the downloads",
+        "tags": [
+          "admin: channels"
+        ]
+      }
+    },
+    "/api/v1/admin/channel-items/reject": {
+      "post": {
+        "operationId": "reject_items_api_v1_admin_channel_items_reject_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemsDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reject: never shown again",
+        "tags": [
+          "admin: channels"
+        ]
+      }
+    },
+    "/api/v1/admin/channels": {
+      "get": {
+        "operationId": "list_channels_api_v1_admin_channels_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelOut"
+                  },
+                  "title": "Response List Channels Api V1 Admin Channels Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Channels",
+        "tags": [
+          "admin: channels"
+        ]
+      },
+      "post": {
+        "operationId": "follow_channel_api_v1_admin_channels_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Follow a channel; its latest 10 videos go to the inbox for approval",
+        "tags": [
+          "admin: channels"
+        ]
+      }
+    },
+    "/api/v1/admin/channels/{channel_id}": {
+      "delete": {
+        "operationId": "unfollow_channel_api_v1_admin_channels__channel_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel_id",
+            "required": true,
+            "schema": {
+              "title": "Channel Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unfollow (videos already downloaded stay in the library)",
+        "tags": [
+          "admin: channels"
+        ]
+      },
+      "patch": {
+        "operationId": "update_channel_api_v1_admin_channels__channel_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel_id",
+            "required": true,
+            "schema": {
+              "title": "Channel Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Channel",
+        "tags": [
+          "admin: channels"
+        ]
+      }
+    },
+    "/api/v1/admin/channels/{channel_id}/check": {
+      "post": {
+        "operationId": "check_channel_api_v1_admin_channels__channel_id__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel_id",
+            "required": true,
+            "schema": {
+              "title": "Channel Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Look for new videos now",
+        "tags": [
+          "admin: channels"
         ]
       }
     },
@@ -2192,6 +3706,175 @@
         ]
       }
     },
+    "/api/v1/admin/playlists": {
+      "get": {
+        "operationId": "list_playlists_api_v1_admin_playlists_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPlaylist"
+                  },
+                  "title": "Response List Playlists Api V1 Admin Playlists Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Playlists",
+        "tags": [
+          "admin: playlists"
+        ]
+      },
+      "post": {
+        "operationId": "create_playlist_api_v1_admin_playlists_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlaylist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Playlist",
+        "tags": [
+          "admin: playlists"
+        ]
+      }
+    },
+    "/api/v1/admin/playlists/{playlist_id}": {
+      "delete": {
+        "operationId": "delete_playlist_api_v1_admin_playlists__playlist_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playlist_id",
+            "required": true,
+            "schema": {
+              "title": "Playlist Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Playlist",
+        "tags": [
+          "admin: playlists"
+        ]
+      },
+      "patch": {
+        "operationId": "update_playlist_api_v1_admin_playlists__playlist_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playlist_id",
+            "required": true,
+            "schema": {
+              "title": "Playlist Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlaylist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Playlist",
+        "tags": [
+          "admin: playlists"
+        ]
+      }
+    },
     "/api/v1/admin/preview": {
       "post": {
         "operationId": "preview_api_v1_admin_preview_post",
@@ -2402,6 +4085,63 @@
           }
         ],
         "summary": "Update Profile",
+        "tags": [
+          "admin: profiles"
+        ]
+      }
+    },
+    "/api/v1/admin/profiles/{profile_id}/bonus": {
+      "post": {
+        "operationId": "add_bonus_api_v1_admin_profiles__profile_id__bonus_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BonusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add (or take back) minutes for today",
         "tags": [
           "admin: profiles"
         ]
@@ -2752,6 +4492,102 @@
         ]
       }
     },
+    "/api/v1/admin/yt-dlp": {
+      "get": {
+        "operationId": "ytdlp_status_api_v1_admin_yt_dlp_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YtDlpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "yt-dlp version and automatic update status",
+        "tags": [
+          "admin: system"
+        ]
+      },
+      "patch": {
+        "operationId": "ytdlp_settings_api_v1_admin_yt_dlp_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YtDlpPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YtDlpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ytdlp Settings",
+        "tags": [
+          "admin: system"
+        ]
+      }
+    },
+    "/api/v1/admin/yt-dlp/update": {
+      "post": {
+        "operationId": "ytdlp_update_now_api_v1_admin_yt_dlp_update_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YtDlpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ask the worker to check for a new yt-dlp now",
+        "tags": [
+          "admin: system"
+        ]
+      }
+    },
     "/api/v1/auth/admin": {
       "post": {
         "operationId": "login_admin_api_v1_auth_admin_post",
@@ -3065,6 +4901,129 @@
         ]
       }
     },
+    "/api/v1/me/offline/check": {
+      "post": {
+        "operationId": "offline_check_api_v1_me_offline_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Which downloaded videos the phone may keep",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/playlists": {
+      "get": {
+        "operationId": "my_playlists_api_v1_me_playlists_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlaylistSummary"
+                  },
+                  "title": "Response My Playlists Api V1 Me Playlists Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Playlists this profile may watch",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/playlists/{playlist_id}": {
+      "get": {
+        "operationId": "my_playlist_api_v1_me_playlists__playlist_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "playlist_id",
+            "required": true,
+            "schema": {
+              "title": "Playlist Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Playlist",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
     "/api/v1/me/preferences": {
       "patch": {
         "operationId": "update_preferences_api_v1_me_preferences_patch",
@@ -3163,6 +5122,124 @@
           }
         ],
         "summary": "Save Progress",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/screen-time": {
+      "get": {
+        "operationId": "my_screen_time_api_v1_me_screen_time_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenTimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Today's watch time and whether watching is allowed now",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/screen-time/heartbeat": {
+      "post": {
+        "operationId": "heartbeat_api_v1_me_screen_time_heartbeat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeartbeatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenTimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Count seconds played (send about every 15 s)",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/screen-time/offline": {
+      "post": {
+        "operationId": "offline_time_api_v1_me_screen_time_offline_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineTimeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenTimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Report time watched offline on the phone",
         "tags": [
           "profile"
         ]
@@ -3336,6 +5413,24 @@
               ],
               "title": "Category Id"
             }
+          },
+          {
+            "description": "Follow this playlist's order instead of a category",
+            "in": "query",
+            "name": "playlist_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Follow this playlist's order instead of a category",
+              "title": "Playlist Id"
+            }
           }
         ],
         "responses": {
@@ -3428,6 +5523,18 @@
             "schema": {
               "title": "Video Id",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Saving to the phone (needs allow_offline); not counted as watching",
+            "in": "query",
+            "name": "download",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Saving to the phone (needs allow_offline); not counted as watching",
+              "title": "Download",
+              "type": "boolean"
             }
           },
           {

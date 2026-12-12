@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { api, errorMessage, unwrap, type VideoCard as Card } from "../api/client";
+import {
+  ApiError,
+  api,
+  errorMessage,
+  SCREEN_TIME_CODES,
+  unwrap,
+  type PlaylistDetail,
+  type ScreenTime,
+  type VideoCard as Card,
+} from "../api/client";
+import { ScreenTimeBlock, TimeLeftPill, useScreenTime } from "../components/ScreenTime";
 import { AppShell } from "../components/AppShell";
 import { PlayIcon, ReplayIcon } from "../components/Icons";
 import { ErrorBox, Spinner, Toggle } from "../components/ui";
-import { Thumbnail, VideoCard } from "../components/Video";
+import { Thumbnail, VideoCard, watchHref } from "../components/Video";
 import { timeAgo } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
 import { usePagedVideos } from "../lib/usePagedVideos";
@@ -13,6 +23,7 @@ import { useI18n } from "../i18n";
 
 const SAVE_EVERY_MS = 10_000;
 const COUNTDOWN_SEC = 5;
+const HEARTBEAT_SEC = 15;
 
 type EndState = { kind: "playing" } | { kind: "countdown"; next: Card } | { kind: "ended"; next: Card | null };
 
@@ -20,6 +31,7 @@ export default function Watch() {
   const id = Number(useParams().id);
   const [params] = useSearchParams();
   const fromCategory = params.get("c") ? Number(params.get("c")) : undefined;
+  const fromPlaylist = params.get("p") ? Number(params.get("p")) : undefined;
   const { t } = useI18n();
   const navigate = useNavigate();
   const { me, setMe } = useSession();
@@ -32,6 +44,17 @@ export default function Watch() {
   const video = detail.data;
   const listCategory = fromCategory ?? video?.categories[0]?.id;
   const related = usePagedVideos({ category_id: listCategory });
+  const playlist = useAsync<PlaylistDetail | null>(
+    async () =>
+      fromPlaylist
+        ? unwrap(await api.GET("/api/v1/me/playlists/{playlist_id}", { params: { path: { playlist_id: fromPlaylist } } }))
+        : null,
+    [fromPlaylist],
+  );
+  const initialTime = useScreenTime([id]);
+  const [screenTime, setScreenTime] = useState<ScreenTime | null>(null);
+  const st = screenTime ?? initialTime.data ?? null;
+  const [blocked, setBlocked] = useState<string | null>(null);
 
   const player = useRef<HTMLVideoElement>(null);
   const lastSaved = useRef(-1);
@@ -71,6 +94,36 @@ export default function Watch() {
     };
   }, [id]);
 
+  // ------------------------------------------------------------ watch time
+  // Count real playing seconds and report them; the server answers whether watching may go on.
+  useEffect(() => {
+    let played = 0;
+    const send = async () => {
+      if (played < 1) return;
+      const seconds = played;
+      played = 0;
+      try {
+        const res = unwrap(await api.POST("/api/v1/me/screen-time/heartbeat", { body: { seconds } }));
+        setScreenTime(res);
+        if (!res.allowed_now && res.reason) {
+          player.current?.pause();
+          setBlocked(res.reason);
+        }
+      } catch {
+        // offline for a moment: the next heartbeat carries on
+      }
+    };
+    const timer = window.setInterval(() => {
+      const el = player.current;
+      if (el && !el.paused && !el.ended) played += 1;
+      if (played >= HEARTBEAT_SEC) void send();
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+      void send();
+    };
+  }, [id]);
+
   useEffect(() => {
     setEnd({ kind: "playing" });
     lastSaved.current = -1;
@@ -94,7 +147,7 @@ export default function Watch() {
     try {
       const res = unwrap(
         await api.GET("/api/v1/me/videos/{video_id}/next", {
-          params: { path: { video_id: id }, query: { category_id: listCategory } },
+          params: { path: { video_id: id }, query: { category_id: listCategory, playlist_id: fromPlaylist } },
         }),
       );
       next = res.next ?? null;
@@ -112,8 +165,8 @@ export default function Watch() {
   };
 
   const goTo = useCallback(
-    (next: Card) => navigate(listCategory ? `/watch/${next.id}?c=${listCategory}` : `/watch/${next.id}`),
-    [listCategory, navigate],
+    (next: Card) => navigate(watchHref(next, listCategory, fromPlaylist)),
+    [listCategory, fromPlaylist, navigate],
   );
 
   const replay = () => {
@@ -137,6 +190,16 @@ export default function Watch() {
     }
   };
 
+  const blockReason =
+    blocked ?? (detail.error instanceof ApiError && SCREEN_TIME_CODES.includes(detail.error.code) ? detail.error.code : null);
+  if (blockReason) {
+    return (
+      <AppShell sidebar={false}>
+        <ScreenTimeBlock reason={blockReason} st={st} />
+      </AppShell>
+    );
+  }
+
   if (detail.error) {
     return (
       <AppShell sidebar={false}>
@@ -145,7 +208,8 @@ export default function Watch() {
     );
   }
 
-  const others = related.items.filter((v) => v.id !== id);
+  const inPlaylist = !!fromPlaylist && !!playlist.data;
+  const others = inPlaylist ? playlist.data!.items : related.items.filter((v) => v.id !== id);
   const listName = video?.categories.find((c) => c.id === listCategory)?.name;
 
   return (
@@ -186,6 +250,7 @@ export default function Watch() {
                   {video.channel_name && <p className="truncate font-medium">{video.channel_name}</p>}
                   <p className="text-sm text-muted">{t("watch.added", { ago: timeAgo(video.added_at) })}</p>
                 </div>
+                <TimeLeftPill st={st} />
                 {me && (
                   <div className={autoplayBusy ? "pointer-events-none opacity-60" : ""}>
                     <Toggle label={t("watch.autoplay")} checked={me.autoplay_next} onChange={toggleAutoplay} />
@@ -214,13 +279,19 @@ export default function Watch() {
         </div>
 
         <aside className="w-full shrink-0 px-4 lg:w-[400px] lg:px-0">
-          {listName && <h2 className="mb-3 font-semibold">{t("watch.sameCategory", { name: listName })}</h2>}
+          {inPlaylist ? (
+            <h2 className="mb-3 font-semibold">{t("watch.inPlaylist", { name: playlist.data!.name })}</h2>
+          ) : (
+            listName && <h2 className="mb-3 font-semibold">{t("watch.sameCategory", { name: listName })}</h2>
+          )}
           <div className="flex flex-col gap-2">
             {others.map((v) => (
-              <VideoCard key={v.id} video={v} categoryId={listCategory} compact />
+              <div key={v.id} className={inPlaylist && v.id === id ? "rounded-xl ring-2 ring-accent/70" : ""}>
+                <VideoCard video={v} categoryId={listCategory} playlistId={fromPlaylist} compact />
+              </div>
             ))}
           </div>
-          {related.hasMore && (
+          {!inPlaylist && related.hasMore && (
             <button
               onClick={related.loadMore}
               disabled={related.loadingMore}

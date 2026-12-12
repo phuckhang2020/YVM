@@ -243,6 +243,78 @@ def preview(url: str, cookies_file: Path | None = None) -> PreviewResult:
     return PreviewResult(kind="video", title=item.title, items=[item])
 
 
+# ------------------------------------------------------------------ channels
+
+
+@dataclass
+class ChannelEntry:
+    youtube_id: str
+    title: str
+    duration_sec: int | None = None
+    upload_date: date | None = None
+    thumbnail_url: str | None = None
+
+
+@dataclass
+class ChannelFeed:
+    channel_id: str
+    name: str
+    url: str
+    entries: list[ChannelEntry] = field(default_factory=list)
+
+
+_CHANNEL_RE = re.compile(r"youtube\.com/(@[\w.\-%]+|channel/UC[\w-]{22}|c/[\w.\-%]+|user/[\w.\-%]+)", re.I)
+
+
+def channel_videos_url(url: str) -> str | None:
+    """Normalise any channel link (@handle, /channel/UC..., /c/..., /user/...) to its Videos tab.
+
+    The Videos tab leaves out Shorts and (mostly) live streams.
+    """
+    m = _CHANNEL_RE.search(url.strip())
+    if not m:
+        handle = url.strip()
+        if re.fullmatch(r"@[\w.\-]+", handle):
+            return f"https://www.youtube.com/{handle}/videos"
+        return None
+    return f"https://www.youtube.com/{m.group(1)}/videos"
+
+
+def channel_feed(url: str, limit: int = 15, cookies_file: Path | None = None) -> ChannelFeed:
+    """Newest videos of a channel without downloading. Skips live, upcoming and Shorts."""
+    videos_url = channel_videos_url(url)
+    if videos_url is None:
+        raise DownloadError("Not a YouTube channel link (expected youtube.com/@name or /channel/UC...)")
+    opts = _base_opts(cookies_file) | {"skip_download": True, "extract_flat": "in_playlist", "playlistend": limit}
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(videos_url, download=False)
+    except yt_dlp.utils.DownloadError as exc:
+        raise DownloadError(_clean_error(str(exc))) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise DownloadError(f"{type(exc).__name__}: {exc}") from exc
+    if not info:
+        raise DownloadError("No information returned for this channel")
+    channel_id = info.get("channel_id") or info.get("uploader_id") or info.get("id")
+    name = info.get("channel") or info.get("uploader") or info.get("title") or channel_id
+    entries = []
+    for e in info.get("entries") or []:
+        if not e or not e.get("id") or not YOUTUBE_ID_RE.match(e["id"]):
+            continue
+        if e.get("live_status") in ("is_live", "is_upcoming", "post_live") or "/shorts/" in (e.get("url") or ""):
+            continue
+        entries.append(
+            ChannelEntry(
+                youtube_id=e["id"],
+                title=e.get("title") or e["id"],
+                duration_sec=_as_int(e.get("duration")),
+                upload_date=_parse_upload_date(e.get("upload_date")),
+                thumbnail_url=_best_thumbnail(e),
+            )
+        )
+    return ChannelFeed(channel_id=str(channel_id), name=str(name), url=videos_url.removesuffix("/videos"), entries=entries)
+
+
 # ------------------------------------------------------------------ download
 
 

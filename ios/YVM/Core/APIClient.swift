@@ -140,3 +140,8 @@ struct APIClient {
 struct PinBody: Encodable { let pin: String? }
 struct PreferencesBody: Encodable { let autoplay_next: Bool }
 struct ProgressBody: Encodable { let position_sec: Int; let completed: Bool }
+struct AdminLoginBody: Encodable { let password: String }
+struct HeartbeatBody: Encodable { let seconds: Int }
+struct OfflineCheckBody: Encodable { let video_ids: [Int] }
+struct OfflineTimeEntry: Encodable { let day: String; let seconds: Int }
+struct OfflineTimeBody: Encodable { let entries: [OfflineTimeEntry] }

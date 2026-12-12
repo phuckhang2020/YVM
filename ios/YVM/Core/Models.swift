@@ -37,6 +37,10 @@ struct Me: Decodable, Equatable {
     let hasPin: Bool
     let allCategories: Bool
     let autoplayNext: Bool
+    /// May save videos on this phone (older servers don't send it).
+    let allowOffline: Bool?
+
+    var canSaveOffline: Bool { allowOffline ?? false }
 }
 
 struct Category: Decodable, Identifiable, Hashable {
@@ -95,4 +99,43 @@ struct ProgressOut: Decodable {
     let videoId: Int
     let positionSec: Int
     let completed: Bool
+}
+
+struct PlaylistSummary: Decodable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let description: String?
+    let videoCount: Int
+    let thumbUrl: String?
+}
+
+struct PlaylistDetail: Decodable, Identifiable {
+    let id: Int
+    let name: String
+    let description: String?
+    let videoCount: Int
+    let thumbUrl: String?
+    let items: [VideoCard]
+}
+
+/// Today's watch time. remainingSec/limitSec are nil without a daily limit.
+struct ScreenTime: Codable, Equatable {
+    let limited: Bool
+    let allowedNow: Bool
+    let reason: String?
+    let day: String
+    let usedSec: Int
+    let limitSec: Int?
+    let remainingSec: Int?
+    let windowStart: String?
+    let windowEnd: String?
+    let timezone: String
+
+    static let blockingCodes: Set<String> = ["screen_time_up", "outside_allowed_hours"]
+}
+
+struct OfflineCheck: Decodable {
+    let allowOffline: Bool
+    let allowed: [Int]
+    let revoked: [Int]
 }

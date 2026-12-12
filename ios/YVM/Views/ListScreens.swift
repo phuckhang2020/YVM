@@ -100,7 +100,7 @@ struct SearchScreen: View {
             Task { await run { try await pager.reset(api: session.api, categoryId: nil, query: submitted) } }
         }
         .toolbar { ProfileToolbar(showAdmin: $showAdmin) }
-        .sheet(isPresented: $showAdmin) { AdminSheet() }
+        .fullScreenCover(isPresented: $showAdmin) { AdminSheet() }
     }
 
     private func run(_ work: () async throws -> Void) async {
@@ -125,7 +125,7 @@ struct HistoryScreen: View {
         .navigationTitle(L("tab.history"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ProfileToolbar(showAdmin: $showAdmin) }
-        .sheet(isPresented: $showAdmin) { AdminSheet() }
+        .fullScreenCover(isPresented: $showAdmin) { AdminSheet() }
         .task(id: session.serverGeneration) { await load() }
         .refreshable { await load() }
     }

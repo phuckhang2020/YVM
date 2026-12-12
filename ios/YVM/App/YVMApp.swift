@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct YVMApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var session = Session()
 
     init() {
@@ -23,6 +24,7 @@ struct YVMApp: App {
 struct RootView: View {
     @EnvironmentObject private var session: Session
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var store = OfflineStore.shared
 
     var body: some View {
         ZStack {
@@ -30,7 +32,8 @@ struct RootView: View {
             if session.stage == .needsServer || session.editingServers {
                 ServerSetupView()
             } else if session.reachability == .unreachable {
-                UnreachableView()
+                // Saved videos can still be watched without a connection.
+                if store.hasItemsForSavedProfile { OfflineModeView() } else { UnreachableView() }
             } else if session.serverURL == nil {
                 VStack(spacing: 14) {
                     ProgressView()
@@ -46,7 +49,11 @@ struct RootView: View {
         }
         // Rebuild every screen when the language changes in Admin > Settings.
         .id(session.language)
-        .task { await session.resolveServer() }
+        .task {
+            _ = OfflineDownloader.shared.session  // reconnect to downloads that went on in the background
+            await store.reconcile()
+            await session.resolveServer()
+        }
         .onChange(of: scenePhase) { phase in
             // Back in the app: maybe we left home (or came back), so pick the server again.
             if phase == .active && session.hasServers { Task { await session.resolveServer() } }

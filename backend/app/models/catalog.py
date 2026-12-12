@@ -61,3 +61,42 @@ class Category(Base):
     videos: Mapped[list[Video]] = relationship(
         secondary=video_categories, back_populates="categories"
     )
+
+
+class Playlist(Base):
+    """A list of videos picked and ordered by the parents.
+
+    A profile assigned to a playlist may watch every video in it, even outside its categories
+    (hidden videos stay hidden). Profiles with all_categories see every playlist.
+    """
+
+    __tablename__ = "playlists"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str | None] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+    entries: Mapped[list["PlaylistVideo"]] = relationship(
+        order_by="PlaylistVideo.position", cascade="all, delete-orphan", back_populates="playlist"
+    )
+
+
+class PlaylistVideo(Base):
+    __tablename__ = "playlist_videos"
+
+    playlist_id: Mapped[int] = mapped_column(ForeignKey("playlists.id", ondelete="CASCADE"), primary_key=True)
+    video_id: Mapped[int] = mapped_column(ForeignKey("videos.id", ondelete="CASCADE"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+
+    playlist: Mapped[Playlist] = relationship(back_populates="entries")
+    video: Mapped[Video] = relationship()
+
+
+playlist_profiles = Table(
+    "playlist_profiles",
+    Base.metadata,
+    Column("playlist_id", ForeignKey("playlists.id", ondelete="CASCADE"), primary_key=True),
+    Column("profile_id", ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True),
+)

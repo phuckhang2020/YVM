@@ -23,6 +23,7 @@ x-yvm: &yvm
     YVM_DB_DIR: /db
     YVM_MEDIA_DIR: /media
     YVM_WEB_DIR: /app/web/dist
+    YVM_SELF_RESTART: "1"
   volumes:
     - ${YVM_HOST_DATA:-C:/YVM/data}:/data
     - ${YVM_HOST_MEDIA:-C:/YVM/media}:/media

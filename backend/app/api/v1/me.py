@@ -16,22 +16,35 @@ from app.models import Profile, Video, WatchProgress
 from app.models.base import utcnow
 from app.schemas import (
     CategoryWithCount,
+    HeartbeatIn,
     MeOut,
     NextVideoOut,
+    OfflineCheckIn,
+    OfflineCheckOut,
+    OfflineTimeIn,
+    PlaylistDetail,
+    PlaylistSummary,
     PreferencesPatch,
     ProgressIn,
     ProgressOut,
+    ScreenTimeOut,
     VideoDetail,
     VideoPage,
 )
+from app.services import app_settings, screen_time
 from app.services.library import (
     VIDEO_ORDER,
     allowed_categories,
+    allowed_playlists,
     apply_category,
     apply_search,
+    get_allowed_playlist,
     get_visible_video,
+    next_in_playlist,
     next_video,
     paginate,
+    playlist_videos,
+    thumb_url,
     visible_ids,
     visible_videos,
 )
@@ -65,7 +78,31 @@ def me_out(p: Profile) -> MeOut:
         has_pin=p.pin_hash is not None,
         all_categories=p.all_categories,
         autoplay_next=p.autoplay_next,
+        allow_offline=p.allow_offline,
     )
+
+
+def screen_time_out(session: Session, profile: Profile) -> ScreenTimeOut:
+    st = screen_time.status(session, profile)
+    return ScreenTimeOut(
+        limited=st.limited,
+        allowed_now=st.allowed_now,
+        reason=st.reason,
+        day=st.day,
+        used_sec=st.used_sec,
+        limit_sec=st.limit_sec,
+        remaining_sec=st.remaining_sec,
+        window_start=st.window_start,
+        window_end=st.window_end,
+        timezone=app_settings.timezone_name(session),
+    )
+
+
+def ensure_may_watch(session: Session, profile: Profile) -> None:
+    """403 screen_time_up / outside_allowed_hours when the daily limit or the allowed window says no."""
+    st = screen_time.status(session, profile)
+    if not st.allowed_now:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=st.reason)
 
 
 @router.get("", response_model=MeOut)
@@ -111,6 +148,7 @@ def my_videos(
 def my_video(video_id: int, principal: ProfileDep, session: DbSession):
     profile = _profile(session, principal)
     video = _visible_or_404(session, profile, video_id)
+    ensure_may_watch(session, profile)
     allowed = {c.id for c in allowed_categories(session, profile)}
     cats = [c for c in video.categories if c.id in allowed]
     prog = session.get(WatchProgress, (profile.id, video.id))
@@ -122,10 +160,20 @@ def my_video(video_id: int, principal: ProfileDep, session: DbSession):
     response_model=NextVideoOut,
     summary="Video to play after this one (null at the end of the list, no wrap-around)",
 )
-def my_next_video(video_id: int, principal: ProfileDep, session: DbSession, category_id: int | None = None):
+def my_next_video(
+    video_id: int,
+    principal: ProfileDep,
+    session: DbSession,
+    category_id: int | None = None,
+    playlist_id: Annotated[int | None, Query(description="Follow this playlist's order instead of a category")] = None,
+):
     profile = _profile(session, principal)
     current = _visible_or_404(session, profile, video_id)
-    nxt = next_video(session, profile, current, category_id)
+    playlist = get_allowed_playlist(session, profile, playlist_id) if playlist_id is not None else None
+    if playlist is not None:
+        nxt = next_in_playlist(session, profile, playlist, current)
+    else:
+        nxt = next_video(session, profile, current, category_id)
     if nxt is None:
         return NextVideoOut(next=None)
     prog = session.get(WatchProgress, (profile.id, nxt.id))
@@ -175,3 +223,79 @@ def save_progress(video_id: int, body: ProgressIn, principal: ProfileDep, sessio
     row.updated_at = utcnow()
     session.commit()
     return ProgressOut(video_id=video_id, position_sec=row.position_sec, completed=row.completed, updated_at=row.updated_at)
+
+
+# ------------------------------------------------------------------ playlists
+
+
+def _playlist_summary(session: Session, profile: Profile, playlist, token: str) -> tuple[PlaylistSummary, list[Video]]:
+    videos = playlist_videos(session, profile, playlist)
+    summary = PlaylistSummary(
+        id=playlist.id,
+        name=playlist.name,
+        description=playlist.description,
+        video_count=len(videos),
+        thumb_url=thumb_url(videos[0].id, token) if videos else None,
+    )
+    return summary, videos
+
+
+@router.get("/playlists", response_model=list[PlaylistSummary], summary="Playlists this profile may watch")
+def my_playlists(principal: ProfileDep, session: DbSession):
+    profile = _profile(session, principal)
+    token = create_media_token(principal)
+    return [_playlist_summary(session, profile, p, token)[0] for p in allowed_playlists(session, profile)]
+
+
+@router.get("/playlists/{playlist_id}", response_model=PlaylistDetail)
+def my_playlist(playlist_id: int, principal: ProfileDep, session: DbSession):
+    profile = _profile(session, principal)
+    playlist = get_allowed_playlist(session, profile, playlist_id)
+    if playlist is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="playlist_not_found")
+    token = create_media_token(principal)
+    summary, videos = _playlist_summary(session, profile, playlist, token)
+    prog = progress_map(session, profile.id, [v.id for v in videos])
+    return PlaylistDetail(**summary.model_dump(), items=[video_card(v, token, prog.get(v.id)) for v in videos])
+
+
+# ---------------------------------------------------------------- screen time
+
+
+@router.get("/screen-time", response_model=ScreenTimeOut, summary="Today's watch time and whether watching is allowed now")
+def my_screen_time(principal: ProfileDep, session: DbSession):
+    return screen_time_out(session, _profile(session, principal))
+
+
+@router.post("/screen-time/heartbeat", response_model=ScreenTimeOut, summary="Count seconds played (send about every 15 s)")
+def heartbeat(body: HeartbeatIn, principal: ProfileDep, session: DbSession):
+    profile = _profile(session, principal)
+    screen_time.add_watched(session, profile, body.seconds)
+    session.commit()
+    return screen_time_out(session, profile)
+
+
+@router.post("/screen-time/offline", response_model=ScreenTimeOut, summary="Report time watched offline on the phone")
+def offline_time(body: OfflineTimeIn, principal: ProfileDep, session: DbSession):
+    profile = _profile(session, principal)
+    for entry in body.entries:
+        screen_time.add_offline(session, profile, entry.day, entry.seconds)
+    session.commit()
+    return screen_time_out(session, profile)
+
+
+# -------------------------------------------------------------------- offline
+
+
+@router.post("/offline/check", response_model=OfflineCheckOut, summary="Which downloaded videos the phone may keep")
+def offline_check(body: OfflineCheckIn, principal: ProfileDep, session: DbSession):
+    profile = _profile(session, principal)
+    wanted = sorted(set(body.video_ids))
+    allowed: list[int] = []
+    if profile.allow_offline and wanted:
+        allowed = sorted(session.scalars(visible_ids(profile).where(Video.id.in_(wanted))))
+    return OfflineCheckOut(
+        allow_offline=profile.allow_offline,
+        allowed=allowed,
+        revoked=[i for i in wanted if i not in set(allowed)],
+    )
