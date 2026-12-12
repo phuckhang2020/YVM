@@ -193,6 +193,7 @@ jobs:
           cp "$RUNNER_TEMP/api.log" test.log "$RUNNER_TEMP/out/" 2>/dev/null || true
           for f in "$RUNNER_TEMP"/out/YVM*; do [ -f "$f" ] && { echo "=== $f"; head -c 12000 "$f"; }; done
           echo "=== test.log (end)"; grep -v "^\s*$" test.log | grep -vE "^(Copy|Process|Ld |CodeSign|Write|Gen|Compile|SwiftDriver|Swift|Emit|cd |    |builtin|Validate|Touch|Register|ProcessInfo|ExtractAppIntents|RegisterExecutionPolicy|Create|Sign|Link|MkDir|PhaseScript)" | tail -80 || true
+          echo "=== screen dumps from the UI test"; sed -n '/YVM-DEBUG-BEGIN/,/YVM-DEBUG-END/p' test.log | grep -vE "Key, |Keyboard" | head -300 || true
           echo "=== simulator log (YVM)"; xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process == "YVM"' 2>/dev/null | tail -60 || true
           grep -E "Client|ERROR" "$RUNNER_TEMP/api.log" || true
           tail -40 "$RUNNER_TEMP/api.log" | sed 's/?t=[^ ]*//'
