@@ -107,6 +107,13 @@ class VideoDetail(VideoCard):
     categories: list[CategoryOut]
 
 
+class MixOut(BaseModel):
+    """A shuffled "Mix": items[0] is the start video. Pass the same seed again to get the same order."""
+
+    seed: int
+    items: list[VideoCard]
+
+
 class NextVideoOut(BaseModel):
     """next is null at the end of the list: autoplay stops there."""
 

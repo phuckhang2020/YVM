@@ -40,9 +40,63 @@ def at(monkeypatch):
 # ------------------------------------------------------------------ playlists
 
 
-def test_playlist_shows_videos_outside_categories_in_order(client, admin, library):
+def test_switched_off_category_hides_videos_everywhere(client, admin, library):
+    """A category that is off for a profile hides its videos even in an assigned playlist,
+    in history and in continue watching."""
+    kid2 = library["kid2"]  # sees science: B and C, not A
+    vid = {y: video_id(client, admin, y) for y in (A, B, C)}
+    h = kid_headers(client, kid2["id"], "1234")
+    for v in (B, C):
+        r = client.put(f"/api/v1/me/progress/{vid[v]}", json={"position_sec": 5, "duration_sec": 100}, headers=h)
+        assert r.status_code in (200, 204), r.text
+    assert set(ids(client.get("/api/v1/me/history", headers=h).json())) == {vid[B], vid[C]}
+
+    # A (cartoon only) in a playlist assigned to kid2: still hidden, cartoons are off for kid2
+    pl = client.post(
+        "/api/v1/admin/playlists",
+        json={"name": "Mix", "video_ids": [vid[A], vid[B]], "profile_ids": [kid2["id"]]},
+        headers=admin,
+    ).json()
+    assert ids(client.get(f"/api/v1/me/playlists/{pl['id']}", headers=h).json()) == [vid[B]]
+    assert client.get(f"/api/v1/me/videos/{vid[A]}", headers=h).status_code == 404
+
+    # switch science off and cartoons on: B disappears from history, continue and the playlist
+    client.patch(f"/api/v1/admin/profiles/{kid2['id']}", json={"category_ids": [library["cartoon"]["id"]], "allow_offline": True}, headers=admin)
+    assert ids(client.get("/api/v1/me/history", headers=h).json()) == [vid[C]]
+    assert ids(client.get("/api/v1/me/continue", headers=h).json()) == [vid[C]]
+    assert ids(client.get(f"/api/v1/me/playlists/{pl['id']}", headers=h).json()) == [vid[A]]
+    assert client.get(f"/api/v1/me/videos/{vid[B]}", headers=h).status_code == 404
+    r = client.post("/api/v1/me/offline/check", json={"video_ids": [vid[B], vid[C]]}, headers=h)
+    assert r.status_code == 200 and vid[B] in r.json()["revoked"] and vid[C] not in r.json()["revoked"]
+
+
+def test_mix_starts_with_video_then_same_category_then_rest(client, admin, library):
+    me = client.post("/api/v1/admin/profiles", json={"name": "Bố", "all_categories": True}, headers=admin).json()
+    h = kid_headers(client, me["id"])
+    vid = {y: video_id(client, admin, y) for y in (A, B, C)}
+    # A is cartoon only: C (cartoon too) comes before B (science only)
+    r = client.get("/api/v1/me/mix", params={"video_id": vid[A], "seed": 7}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["seed"] == 7 and ids(r.json()) == [vid[A], vid[C], vid[B]]
+    # same seed, same list; no seed gives a seed back
+    assert ids(client.get("/api/v1/me/mix", params={"video_id": vid[A], "seed": 7}, headers=h).json()) == [vid[A], vid[C], vid[B]]
+    assert isinstance(client.get("/api/v1/me/mix", headers=h).json()["seed"], int)
+    assert len(ids(client.get("/api/v1/me/mix", params={"limit": 2}, headers=h).json())) == 2
+    # a category mix starts inside the category
+    sci = client.get("/api/v1/me/mix", params={"category_id": library["science"]["id"], "seed": 3}, headers=h).json()
+    assert ids(sci)[0] in (vid[B], vid[C]) and ids(sci)[2] == vid[A]
+
+    # a child only gets what it may see
+    kid1 = kid_headers(client, library["kid1"]["id"])
+    assert sorted(ids(client.get("/api/v1/me/mix", params={"seed": 1}, headers=kid1).json())) == sorted([vid[A], vid[C]])
+    assert client.get("/api/v1/me/mix", params={"video_id": vid[B]}, headers=kid1).status_code == 404
+
+
+def test_playlist_shows_uncategorized_videos_in_order(client, admin, library):
     kid1 = library["kid1"]  # sees cartoons: A and C, not B
     vid = {y: video_id(client, admin, y) for y in (A, B, C)}
+    # B has no category: a playlist can open it to kid1
+    assert client.patch(f"/api/v1/admin/videos/{vid[B]}", json={"category_ids": []}, headers=admin).status_code == 200
     r = client.post(
         "/api/v1/admin/playlists",
         json={"name": "Tối thứ Bảy", "video_ids": [vid[B], vid[A], vid[B]], "profile_ids": [kid1["id"]]},
@@ -58,7 +112,7 @@ def test_playlist_shows_videos_outside_categories_in_order(client, admin, librar
     assert [(p["name"], p["video_count"]) for p in mine] == [("Tối thứ Bảy", 2)]
     detail = client.get(f"/api/v1/me/playlists/{pl['id']}", headers=h).json()
     assert ids(detail) == [vid[B], vid[A]]
-    # B is outside kid1's categories but visible through the playlist
+    # B is outside kid1's categories (it has none) but visible through the playlist
     assert client.get(f"/api/v1/me/videos/{vid[B]}", headers=h).status_code == 200
     assert vid[B] in ids(client.get("/api/v1/me/videos", params={"q": "vu tru"}, headers=h).json())
     # next follows the playlist, and stops at its end

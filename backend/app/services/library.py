@@ -4,12 +4,14 @@ A video is visible to a profile when ALL of these hold:
 - video.hidden is False
 - video.status is READY
 - the profile has all_categories=True, OR the video is in at least one category assigned to it,
-  OR the video is in a playlist assigned to it
+  OR the video is in a playlist assigned to it AND has no category at all
+  (a category that is switched off for the profile hides its videos everywhere, playlists included)
 Web and iOS both go through these functions.
 """
 
 from __future__ import annotations
 
+import random
 import shutil
 
 from sqlalchemy import Select, and_, func, or_, select
@@ -52,9 +54,11 @@ def _playlist_video_ids(profile_id: int) -> Select:
 def _visible_conditions(profile: Profile):
     conds = [Video.hidden.is_(False), Video.status == VideoStatus.READY]
     if not profile.all_categories:
-        conds.append(
-            or_(Video.id.in_(_assigned_video_ids(profile.id)), Video.id.in_(_playlist_video_ids(profile.id)))
+        uncategorized_in_playlist = and_(
+            Video.id.in_(_playlist_video_ids(profile.id)),
+            Video.id.not_in(select(video_categories.c.video_id)),
         )
+        conds.append(or_(Video.id.in_(_assigned_video_ids(profile.id)), uncategorized_in_playlist))
     return conds
 
 
@@ -126,6 +130,50 @@ def next_in_playlist(session: Session, profile: Profile, playlist: Playlist, cur
         return None
     i = ids.index(current.id)
     return videos[i + 1] if i + 1 < len(videos) else None
+
+
+MIX_MAX = 200
+
+
+def mix_videos(
+    session: Session,
+    profile: Profile,
+    start: Video | None,
+    category_id: int | None,
+    seed: int,
+    limit: int,
+) -> list[Video]:
+    """A "Mix" like YouTube's: the start video, then shuffled videos from the same categories,
+    then the rest of what the profile may see, shuffled. The same seed gives the same order,
+    so a client can rebuild the list from the URL.
+    """
+    allowed = {c.id for c in allowed_categories(session, profile)}
+    ids = list(session.scalars(visible_ids(profile).order_by(Video.id)))
+    if not ids:
+        return []
+    cats_of: dict[int, set[int]] = {i: set() for i in ids}
+    for vid, cid in session.execute(
+        select(video_categories.c.video_id, video_categories.c.category_id).where(video_categories.c.video_id.in_(ids))
+    ):
+        if cid in allowed:
+            cats_of[vid].add(cid)
+    rng = random.Random(seed)
+    related: set[int] = set()
+    if category_id is not None and category_id in allowed:
+        related.add(category_id)
+    if start is not None:
+        related |= cats_of.get(start.id, set())
+        start_id = start.id
+    else:
+        pool = [i for i in ids if cats_of[i] & related] or ids
+        start_id = rng.choice(pool)
+    near = [i for i in ids if i != start_id and cats_of[i] & related]
+    far = [i for i in ids if i != start_id and not (cats_of[i] & related)]
+    rng.shuffle(near)
+    rng.shuffle(far)
+    order = ([start_id] + near + far)[:limit]
+    by_id = {v.id: v for v in session.scalars(select(Video).where(Video.id.in_(order)))}
+    return [by_id[i] for i in order if i in by_id]
 
 
 def apply_search(stmt: Select, q: str | None) -> Select:

@@ -4,6 +4,7 @@ Everything is filtered by services/library.py, so a child's profile never sees
 videos outside its assigned categories.
 """
 
+import random
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -18,6 +19,7 @@ from app.schemas import (
     CategoryWithCount,
     HeartbeatIn,
     MeOut,
+    MixOut,
     NextVideoOut,
     OfflineCheckIn,
     OfflineCheckOut,
@@ -40,6 +42,8 @@ from app.services.library import (
     apply_search,
     get_allowed_playlist,
     get_visible_video,
+    mix_videos,
+    MIX_MAX,
     next_in_playlist,
     next_video,
     paginate,
@@ -178,6 +182,29 @@ def my_next_video(
         return NextVideoOut(next=None)
     prog = session.get(WatchProgress, (profile.id, nxt.id))
     return NextVideoOut(next=video_card(nxt, create_media_token(principal), prog))
+
+
+@router.get(
+    "/mix",
+    response_model=MixOut,
+    summary="A shuffled mix: the start video, then videos from the same categories, then the rest",
+)
+def my_mix(
+    principal: ProfileDep,
+    session: DbSession,
+    video_id: Annotated[int | None, Query(description="Start the mix with this video")] = None,
+    category_id: Annotated[int | None, Query(description="Prefer this category (and start in it without video_id)")] = None,
+    seed: Annotated[int | None, Query(ge=0, le=2**31 - 1, description="Same seed, same order; omit for a new mix")] = None,
+    limit: Annotated[int, Query(ge=1, le=MIX_MAX)] = 50,
+):
+    profile = _profile(session, principal)
+    start = _visible_or_404(session, profile, video_id) if video_id is not None else None
+    if seed is None:
+        seed = random.randrange(2**31)
+    videos = mix_videos(session, profile, start, category_id, seed, limit)
+    token = create_media_token(principal)
+    prog = progress_map(session, profile.id, [v.id for v in videos])
+    return MixOut(seed=seed, items=[video_card(v, token, prog.get(v.id)) for v in videos])
 
 
 def _progress_list(principal: Principal, session: Session, only_unfinished: bool, page: int, page_size: int) -> VideoPage:

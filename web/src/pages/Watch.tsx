@@ -12,7 +12,8 @@ import {
 } from "../api/client";
 import { ScreenTimeBlock, TimeLeftPill, useScreenTime } from "../components/ScreenTime";
 import { AppShell } from "../components/AppShell";
-import { PlayIcon, ReplayIcon } from "../components/Icons";
+import { MixIcon, PlayIcon, ReplayIcon } from "../components/Icons";
+import { MIX_LIMIT, MixPanel, mixHref, newSeed, readMix } from "../components/Mix";
 import { ErrorBox, Spinner, Toggle } from "../components/ui";
 import { Thumbnail, VideoCard, watchHref } from "../components/Video";
 import { timeAgo } from "../lib/format";
@@ -32,6 +33,7 @@ export default function Watch() {
   const [params] = useSearchParams();
   const fromCategory = params.get("c") ? Number(params.get("c")) : undefined;
   const fromPlaylist = params.get("p") ? Number(params.get("p")) : undefined;
+  const mix = readMix(params);
   const { t } = useI18n();
   const navigate = useNavigate();
   const { me, setMe } = useSession();
@@ -51,6 +53,22 @@ export default function Watch() {
         : null,
     [fromPlaylist],
   );
+  const mixList = useAsync(
+    async () =>
+      mix
+        ? unwrap(
+            await api.GET("/api/v1/me/mix", {
+              params: { query: { video_id: mix.start, category_id: mix.category, seed: mix.seed, limit: MIX_LIMIT } },
+            }),
+          )
+        : null,
+    [mix?.seed, mix?.start, mix?.category],
+  );
+  const mixItems = mix ? (mixList.data?.items ?? []) : [];
+  const mixNext = (() => {
+    const i = mixItems.findIndex((v) => v.id === id);
+    return i >= 0 ? (mixItems[i + 1] ?? null) : null;
+  })();
   const initialTime = useScreenTime([id]);
   const [screenTime, setScreenTime] = useState<ScreenTime | null>(null);
   const st = screenTime ?? initialTime.data ?? null;
@@ -144,6 +162,10 @@ export default function Watch() {
   const onEnded = async () => {
     save(true);
     let next: Card | null = null;
+    if (mix) {
+      setEnd(me?.autoplay_next && mixNext ? { kind: "countdown", next: mixNext } : { kind: "ended", next: mixNext });
+      return;
+    }
     try {
       const res = unwrap(
         await api.GET("/api/v1/me/videos/{video_id}/next", {
@@ -165,9 +187,12 @@ export default function Watch() {
   };
 
   const goTo = useCallback(
-    (next: Card) => navigate(watchHref(next, listCategory, fromPlaylist)),
-    [listCategory, fromPlaylist, navigate],
+    (next: Card) => navigate(mix ? mixHref(next.id, mix) : watchHref(next, listCategory, fromPlaylist)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listCategory, fromPlaylist, navigate, mix?.seed, mix?.start, mix?.category],
   );
+
+  const startMix = () => navigate(mixHref(id, { seed: newSeed(), start: id }));
 
   const replay = () => {
     setEnd({ kind: "playing" });
@@ -251,6 +276,15 @@ export default function Watch() {
                   <p className="text-sm text-muted">{t("watch.added", { ago: timeAgo(video.added_at) })}</p>
                 </div>
                 <TimeLeftPill st={st} />
+                {!mix && (
+                  <button
+                    onClick={startMix}
+                    title={t("mix.startHint")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-4 py-2 text-sm font-medium hover:bg-line"
+                  >
+                    <MixIcon width={16} height={16} /> {t("mix.start")}
+                  </button>
+                )}
                 {me && (
                   <div className={autoplayBusy ? "pointer-events-none opacity-60" : ""}>
                     <Toggle label={t("watch.autoplay")} checked={me.autoplay_next} onChange={toggleAutoplay} />
@@ -279,6 +313,17 @@ export default function Watch() {
         </div>
 
         <aside className="w-full shrink-0 px-4 lg:w-[400px] lg:px-0">
+          {mix && mixItems.length > 0 && (
+            <MixPanel
+              items={mixItems}
+              currentId={id}
+              mix={mix}
+              title={t("mix.of", { name: mixItems[0].title })}
+              onReshuffle={() => navigate(mixHref(id, { ...mix, seed: newSeed(), start: id }), { replace: true })}
+              onClose={() => navigate(`/watch/${id}`, { replace: true })}
+            />
+          )}
+          {mix && mixList.loading && !mixList.data && <Spinner />}
           {inPlaylist ? (
             <h2 className="mb-3 font-semibold">{t("watch.inPlaylist", { name: playlist.data!.name })}</h2>
           ) : (

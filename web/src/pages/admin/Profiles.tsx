@@ -171,6 +171,60 @@ function TodayUsage({ profile, onBonus }: { profile: AdminProfile; onBonus: (min
   );
 }
 
+const isTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
+/** Typing "730" gives "07:30", "19" gives "19:00", "1930" gives "19:30". Anything else is left for the check on save. */
+function normalizeTime(raw: string): string {
+  const v = raw.trim();
+  if (v === "") return "";
+  const m = v.match(/^(\d{1,2})(?::(\d{1,2}))?$/) ?? v.match(/^(\d{1,2})(\d{2})$/);
+  if (!m) return v;
+  const h = Number(m[1]);
+  const min = m[2] != null ? Number(m[2]) : 0;
+  if (h > 23 || min > 59) return v;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
+/** Typed hh:mm with a clear button. iOS's native time picker can't be emptied once set
+ * (its "Reset" only goes back to the starting value), so this is a plain text field. */
+function TimeField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const { t } = useI18n();
+  const onType = (raw: string) => {
+    let v = raw.replace(/[^\d:]/g, "");
+    if (!v.includes(":") && v.length > 2 && v.length <= 4 && !(v.length === 3 && Number(v.slice(0, 2)) > 23)) {
+      v = `${v.slice(0, 2)}:${v.slice(2)}`;
+    }
+    onChange(v.slice(0, 5));
+  };
+  const bad = value !== "" && !isTime(value);
+  return (
+    <span className="relative inline-flex">
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => onType(e.target.value)}
+        onBlur={() => onChange(normalizeTime(value))}
+        placeholder={t("prof.timePlaceholder")}
+        aria-label={label}
+        aria-invalid={bad || undefined}
+        className={`${inputClass} !w-[6.5rem] pr-8 tabular-nums ${bad ? "!border-[#ff8589]" : ""}`}
+      />
+      {value !== "" && (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label={`${t("prof.timeClear")}: ${label}`}
+          className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-line hover:text-fg"
+        >
+          ×
+        </button>
+      )}
+    </span>
+  );
+}
+
 const minutesOrNull = (v: string): number | null => (v.trim() === "" ? null : Math.max(0, Math.min(1440, Number(v) || 0)));
 
 function ProfileForm({
@@ -226,6 +280,10 @@ function ProfileForm({
     e.preventDefault();
     if (pinMode === "set" && !pinValid) {
       setError(t("prof.pinInvalid"));
+      return;
+    }
+    if ((windowStart && !isTime(windowStart)) || (windowEnd && !isTime(windowEnd))) {
+      setError(t("prof.timeInvalid"));
       return;
     }
     if (!!windowStart !== !!windowEnd) {
@@ -370,23 +428,23 @@ function ProfileForm({
           </div>
           <p className="mt-1.5 text-xs text-muted">{t("prof.limitHint")}</p>
           <p className="mb-1 mt-3 text-sm text-muted">{t("prof.window")}</p>
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <span>{t("prof.windowFrom")}</span>
-            <input
-              type="time"
-              value={windowStart}
-              onChange={(e) => setWindowStart(e.target.value)}
-              aria-label={`${t("prof.window")} ${t("prof.windowFrom")}`}
-              className={`${inputClass} !w-auto`}
-            />
+            <TimeField value={windowStart} onChange={setWindowStart} label={`${t("prof.window")} ${t("prof.windowFrom")}`} />
             <span>{t("prof.windowTo")}</span>
-            <input
-              type="time"
-              value={windowEnd}
-              onChange={(e) => setWindowEnd(e.target.value)}
-              aria-label={`${t("prof.window")} ${t("prof.windowTo")}`}
-              className={`${inputClass} !w-auto`}
-            />
+            <TimeField value={windowEnd} onChange={setWindowEnd} label={`${t("prof.window")} ${t("prof.windowTo")}`} />
+            {(windowStart || windowEnd) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setWindowStart("");
+                  setWindowEnd("");
+                }}
+                className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-medium hover:bg-line"
+              >
+                {t("prof.windowClear")}
+              </button>
+            )}
           </div>
           <p className="mt-1.5 text-xs text-muted">{t("prof.windowHint")}</p>
         </fieldset>

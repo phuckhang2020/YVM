@@ -42,7 +42,8 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 | Ngôn ngữ | Tiếng Việt mặc định, đổi sang English trong Quản trị → Cài đặt; áp dụng cho web, quản trị và app |
 | Múi giờ | `Asia/Ho_Chi_Minh` (dùng cho giới hạn giờ xem và lịch kiểm tra kênh) |
 | Quản trị trong app iPhone | Đăng nhập native, trang quản trị web trong WKWebView (một bộ giao diện quản trị duy nhất) |
-| Playlist | Gán cho hồ sơ; hồ sơ được gán xem mọi video trong playlist kể cả ngoài danh mục; video ẩn vẫn ẩn |
+| Playlist | Gán cho hồ sơ; hồ sơ được gán thấy video trong playlist thuộc danh mục được xem và video chưa có danh mục; danh mục bị tắt thắng playlist (ẩn ở mọi nơi, kể cả Đã xem, Xem tiếp); video ẩn vẫn ẩn |
+| Danh sách kết hợp (Mix) | Như YouTube: video bắt đầu, rồi video cùng danh mục trộn ngẫu nhiên, rồi phần còn lại; cùng `seed` thì cùng thứ tự, lưu trong URL |
 | Giới hạn giờ xem | Phút riêng cho ngày thường và cuối tuần + khung giờ; máy chủ chặn cả file video; bố mẹ cộng thêm phút trong ngày |
 | Theo dõi kênh | Chỉ đưa vào danh sách chờ, tải khi bố mẹ duyệt; lần đầu 10 video, kiểm tra mỗi 6 giờ |
 | yt-dlp | Tự cập nhật mỗi đêm (3–5 giờ) vào `data/pyext`, dùng chung cho hai container |
@@ -55,3 +56,4 @@ Muốn đổi một quyết định ở đây thì thêm một dòng vào mục 
 - 2026-12-11: Mở rộng thành web cho cả gia đình (hồ sơ "Xem tất cả danh mục"), thêm tự phát video kế tiếp và nút lối tắt vào quản trị. Migration 0003.
 - 2026-12-12: Phase 9: song ngữ Việt/Anh (từ điển ở `web/src/i18n`, `ios/YVM/Core/L10n.swift`), cài đặt ngôn ngữ và múi giờ, `GET /api/v1/config`; app iPhone có hai máy chủ (ở nhà, Tailscale) với máy chủ ưu tiên; sửa lỗi video tự dừng khi phóng to toàn màn hình.
 - 2026-12-12: Phase 10–14: quản trị trong app iPhone, playlist do bố mẹ tạo, giới hạn thời gian xem, theo dõi kênh có duyệt, tự cập nhật yt-dlp, tải video về iPhone xem offline. Migration 0005. Sửa lỗi video tạm dừng sau khi thoát toàn màn hình trên iPhone.
+- 2026-12-12: Danh mục bị tắt ẩn video ở mọi nơi, kể cả trong playlist được gán (playlist chỉ còn mở thêm video chưa có danh mục). Ô khung giờ xem nhập tay và xóa được (thay time picker của iOS). Danh sách kết hợp (Mix) trên web, `GET /me/mix`.
