@@ -12,7 +12,9 @@ import Library from "./pages/admin/Library";
 import Profiles from "./pages/admin/Profiles";
 import Settings from "./pages/admin/Settings";
 import Home from "./pages/Home";
-import { CategoryPage, HistoryPage, SearchPage } from "./pages/Lists";
+import { CategoryPage, HistoryPage, PlaylistPage, SearchPage } from "./pages/Lists";
+import Channels from "./pages/admin/Channels";
+import Playlists from "./pages/admin/Playlists";
 import ProfilePicker from "./pages/ProfilePicker";
 import Watch from "./pages/Watch";
 import { I18nProvider } from "./i18n";
@@ -36,12 +38,15 @@ function App() {
         <Route path="library" element={<Library />} />
         <Route path="categories" element={<Categories />} />
         <Route path="profiles" element={<Profiles />} />
+        <Route path="playlists" element={<Playlists />} />
+        <Route path="channels" element={<Channels />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="/" element={<RequireProfile><Home /></RequireProfile>} />
       <Route path="/c/:id" element={<RequireProfile><CategoryPage /></RequireProfile>} />
       <Route path="/search" element={<RequireProfile><SearchPage /></RequireProfile>} />
       <Route path="/history" element={<RequireProfile><HistoryPage /></RequireProfile>} />
+      <Route path="/playlist/:id" element={<RequireProfile><PlaylistPage /></RequireProfile>} />
       <Route path="/watch/:id" element={<RequireProfile><Watch /></RequireProfile>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

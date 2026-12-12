@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { adminApi, errorMessage, publicApi, tokens, unwrap } from "../../api/client";
+import { adminApi, errorMessage, publicApi, tokens, unwrap, type YtDlpStatus } from "../../api/client";
+import { Toggle } from "../../components/ui";
+import { timeAgo } from "../../lib/format";
 import { ErrorBox, Spinner } from "../../components/ui";
 import { useAsync } from "../../lib/useAsync";
 import { Button, Card, Field, PageTitle, formatBytes, inputClass, qualityLabel, useToast } from "./kit";
@@ -166,6 +168,8 @@ export default function Settings() {
         </form>
       </Card>
 
+      <YtDlpCard />
+
       <Card className="mb-4">
         <h2 className="mb-4 font-semibold">{t("set.changePassword")}</h2>
         <form onSubmit={changePassword}>
@@ -192,5 +196,74 @@ export default function Settings() {
         </a>
       </p>
     </>
+  );
+}
+
+function YtDlpCard() {
+  const { t } = useI18n();
+  const toast = useToast();
+  const [status, setStatus] = useState<YtDlpStatus | null>(null);
+  const load = async () => {
+    try {
+      setStatus(unwrap(await adminApi.GET("/api/v1/admin/yt-dlp")));
+    } catch {
+      setStatus(null);
+    }
+  };
+  useEffect(() => {
+    void load();
+  }, []);
+  // While the worker has not picked up "update now", look again every few seconds.
+  useEffect(() => {
+    if (!status?.update_requested) return;
+    const timer = window.setInterval(load, 5000);
+    return () => window.clearInterval(timer);
+  }, [status?.update_requested]);
+
+  if (!status) return null;
+  const result = status.last_result ?? "";
+  const resultText = result.startsWith("updated:")
+    ? t("set.ytdlpUpdated", { v: result.slice(8) })
+    : result === "up_to_date"
+      ? t("set.ytdlpUpToDate")
+      : result.startsWith("failed:")
+        ? t("set.ytdlpFailed", { msg: result.slice(7) })
+        : "";
+
+  const setAuto = async (value: boolean) => {
+    try {
+      setStatus(unwrap(await adminApi.PATCH("/api/v1/admin/yt-dlp", { body: { auto_update: value } })));
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    }
+  };
+  const updateNow = async () => {
+    try {
+      setStatus(unwrap(await adminApi.POST("/api/v1/admin/yt-dlp/update")));
+      toast(t("set.ytdlpRequested"));
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    }
+  };
+
+  return (
+    <Card className="mb-4">
+      <h2 className="mb-2 font-semibold">{t("set.ytdlp")}</h2>
+      <p className="mb-3 text-sm text-muted">{t("set.ytdlpHint")}</p>
+      <ul className="mb-3 space-y-1 text-sm">
+        <li>{t("set.ytdlpVersion", { v: status.installed_version ?? status.loaded_version ?? "?" })}</li>
+        {status.latest_version && <li className="text-muted">{t("set.ytdlpLatest", { v: status.latest_version })}</li>}
+        <li className="text-muted">
+          {status.last_check_at ? t("set.ytdlpLastCheck", { when: timeAgo(status.last_check_at) }) : t("set.ytdlpNever")}
+          {resultText && <> · <span className={result.startsWith("failed:") ? "text-[#ff8589]" : ""}>{resultText}</span></>}
+        </li>
+      </ul>
+      <div className="mb-3">
+        <Toggle label={t("set.ytdlpAuto")} checked={status.auto_update} onChange={setAuto} />
+      </div>
+      <Button onClick={updateNow} disabled={status.update_requested}>
+        {status.update_requested ? t("set.ytdlpPending") : t("set.ytdlpNow")}
+      </Button>
+    </Card>
   );
 }

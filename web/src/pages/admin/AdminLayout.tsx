@@ -13,8 +13,30 @@ const NAV: { to: string; label: MessageKey; end?: boolean }[] = [
   { to: "/admin/library", label: "admin.library" },
   { to: "/admin/categories", label: "admin.categories" },
   { to: "/admin/profiles", label: "admin.profiles" },
+  { to: "/admin/playlists", label: "admin.playlists" },
+  { to: "/admin/channels", label: "admin.channels" },
   { to: "/admin/settings", label: "admin.settings" },
 ];
+
+/** Inside the iPhone app the admin pages run in a web view: no link back to the video pages. */
+declare global {
+  interface Window {
+    webkit?: { messageHandlers?: { yvm?: { postMessage: (message: string) => void } } };
+  }
+}
+
+function isEmbedded(): boolean {
+  try {
+    if (new URLSearchParams(window.location.search).get("embed") === "1") sessionStorage.setItem("yvm.embed", "1");
+    return sessionStorage.getItem("yvm.embed") === "1";
+  } catch {
+    return false;
+  }
+}
+
+function tellApp(message: "close" | "signedOut") {
+  window.webkit?.messageHandlers?.yvm?.postMessage(message);
+}
 
 export default function AdminLayout() {
   const { t } = useI18n();
@@ -22,6 +44,7 @@ export default function AdminLayout() {
   const [signedIn, setSignedIn] = useState(!!tokens.admin());
   const { pathname } = useLocation();
   const mobileNav = useRef<HTMLElement>(null);
+  const [embedded] = useState(isEmbedded);
 
   // Keep the current tab visible in the scrolling tab bar on phones.
   useEffect(() => {
@@ -36,6 +59,10 @@ export default function AdminLayout() {
 
   const signOut = () => {
     tokens.setAdmin(null);
+    if (embedded) {
+      tellApp("signedOut");
+      return;
+    }
     navigate("/");
   };
 
@@ -47,11 +74,18 @@ export default function AdminLayout() {
       <div className="min-h-dvh">
         <header className="safe-top sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
           <div className="flex h-14 items-center justify-between px-4 sm:px-6">
-            <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
-              <BackIcon width={20} height={20} />
-              <span className="hidden sm:inline">{t("admin.backToVideos")}</span>
-              <span className="sm:hidden">{t("admin.backShort")}</span>
-            </Link>
+            {embedded ? (
+              <button onClick={() => tellApp("close")} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
+                <BackIcon width={20} height={20} />
+                {t("admin.close")}
+              </button>
+            ) : (
+              <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
+                <BackIcon width={20} height={20} />
+                <span className="hidden sm:inline">{t("admin.backToVideos")}</span>
+                <span className="sm:hidden">{t("admin.backShort")}</span>
+              </Link>
+            )}
             <span className="inline-flex items-center gap-2 font-semibold">
               <ShieldIcon width={20} height={20} /> {t("common.admin")}
             </span>
@@ -87,7 +121,11 @@ export default function AdminLayout() {
             </main>
           </div>
         ) : (
-          <AdminLoginDialog open onClose={() => navigate("/")} onSuccess={() => setSignedIn(true)} />
+          <AdminLoginDialog
+            open
+            onClose={() => (embedded ? tellApp("close") : navigate("/"))}
+            onSuccess={() => setSignedIn(true)}
+          />
         )}
       </div>
     </ToastProvider>

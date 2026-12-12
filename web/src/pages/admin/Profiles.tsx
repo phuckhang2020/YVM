@@ -25,6 +25,21 @@ export default function Profiles() {
   const categories = data.data?.categories ?? [];
   const catName = (id: number) => categories.find((c) => c.id === id)?.name;
 
+  const addBonus = async (p: AdminProfile, minutes: number) => {
+    try {
+      const updated = unwrap(
+        await adminApi.POST("/api/v1/admin/profiles/{profile_id}/bonus", {
+          params: { path: { profile_id: p.id } },
+          body: { minutes },
+        }),
+      );
+      setProfiles((l) => l.map((x) => (x.id === p.id ? updated : x)));
+      toast(t("prof.bonusAdded", { n: minutes }));
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    }
+  };
+
   const confirmDelete = async () => {
     if (!deleting) return;
     try {
@@ -61,6 +76,12 @@ export default function Profiles() {
                     <div className="mt-1 flex flex-wrap gap-1">
                       {p.has_pin && <Badge>{t("prof.hasPin")}</Badge>}
                       {p.autoplay_next && <Badge tone="blue">{t("prof.autoplay")}</Badge>}
+                      {p.allow_offline && <Badge tone="blue">{t("prof.offlineBadge")}</Badge>}
+                      {p.allowed_start && p.allowed_end && (
+                        <Badge>
+                          {p.allowed_start}–{p.allowed_end}
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -77,6 +98,7 @@ export default function Profiles() {
                     </div>
                   )}
                 </div>
+                <TodayUsage profile={p} onBonus={(m) => addBonus(p, m)} />
                 <div className="mt-4 flex gap-2">
                   <Button className="flex-1 !py-2" onClick={() => setEditing(p)}>
                     {t("common.edit")}
@@ -113,6 +135,44 @@ export default function Profiles() {
   );
 }
 
+function TodayUsage({ profile, onBonus }: { profile: AdminProfile; onBonus: (minutes: number) => void }) {
+  const { t } = useI18n();
+  const used = Math.floor((profile.today_used_sec ?? 0) / 60);
+  const limit = profile.today_limit_sec != null ? Math.floor(profile.today_limit_sec / 60) : null;
+  const hasLimit = profile.limit_weekday_min != null || profile.limit_weekend_min != null;
+  const pct = limit ? Math.min(100, (used / Math.max(limit, 1)) * 100) : 0;
+  return (
+    <div className="mt-3 rounded-lg bg-surface-2 p-3 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className={limit != null && used >= limit ? "font-semibold text-[#ff8589]" : ""}>
+          {limit != null ? t("prof.today", { used, limit }) : t("prof.todayNoLimit", { used })}
+        </span>
+        {hasLimit && (
+          <span className="flex gap-1">
+            {[15, 30].map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onBonus(m)}
+                className="rounded-md bg-bg px-2 py-1 text-xs font-semibold hover:bg-line"
+              >
+                {t("prof.addMinutes", { n: m })}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+      {limit != null && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg">
+          <div className={`h-full ${pct >= 100 ? "bg-accent" : "bg-[#30a46c]"}`} style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const minutesOrNull = (v: string): number | null => (v.trim() === "" ? null : Math.max(0, Math.min(1440, Number(v) || 0)));
+
 function ProfileForm({
   target,
   categories,
@@ -133,6 +193,11 @@ function ProfileForm({
   const [autoplay, setAutoplay] = useState(false);
   const [pinMode, setPinMode] = useState<"keep" | "set" | "clear">("keep");
   const [pin, setPin] = useState("");
+  const [weekday, setWeekday] = useState("");
+  const [weekend, setWeekend] = useState("");
+  const [windowStart, setWindowStart] = useState("");
+  const [windowEnd, setWindowEnd] = useState("");
+  const [allowOffline, setAllowOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -146,6 +211,11 @@ function ProfileForm({
     setAutoplay(p?.autoplay_next ?? false);
     setPinMode(p ? "keep" : "clear");
     setPin("");
+    setWeekday(p?.limit_weekday_min != null ? String(p.limit_weekday_min) : "");
+    setWeekend(p?.limit_weekend_min != null ? String(p.limit_weekend_min) : "");
+    setWindowStart(p?.allowed_start ?? "");
+    setWindowEnd(p?.allowed_end ?? "");
+    setAllowOffline(p?.allow_offline ?? false);
     setError(undefined);
   }, [target]);
 
@@ -158,6 +228,17 @@ function ProfileForm({
       setError(t("prof.pinInvalid"));
       return;
     }
+    if (!!windowStart !== !!windowEnd) {
+      setError(t("err.window_needs_start_and_end"));
+      return;
+    }
+    const limits = {
+      limit_weekday_min: minutesOrNull(weekday),
+      limit_weekend_min: minutesOrNull(weekend),
+      allowed_start: windowStart || null,
+      allowed_end: windowEnd || null,
+      allow_offline: allowOffline,
+    };
     setBusy(true);
     setError(undefined);
     try {
@@ -172,6 +253,7 @@ function ProfileForm({
               category_ids: categoryIds,
               autoplay_next: autoplay,
               pin: pinMode === "set" ? pin : null,
+              ...limits,
             },
           }),
         );
@@ -187,6 +269,7 @@ function ProfileForm({
               autoplay_next: autoplay,
               pin: pinMode === "set" ? pin : null,
               clear_pin: pinMode === "clear" && hadPin,
+              ...limits,
             },
           }),
         );
@@ -261,6 +344,56 @@ function ProfileForm({
             />
           )}
         </Field>
+        <fieldset className="mb-4 rounded-xl border border-line p-3">
+          <legend className="px-1 text-sm font-semibold">{t("prof.screenTime")}</legend>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm">
+              <span className="mb-1 block text-muted">{t("prof.weekday")}</span>
+              <input
+                value={weekday}
+                onChange={(e) => setWeekday(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                inputMode="numeric"
+                placeholder={t("prof.noLimit")}
+                className={inputClass}
+              />
+            </label>
+            <label className="text-sm">
+              <span className="mb-1 block text-muted">{t("prof.weekend")}</span>
+              <input
+                value={weekend}
+                onChange={(e) => setWeekend(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                inputMode="numeric"
+                placeholder={t("prof.noLimit")}
+                className={inputClass}
+              />
+            </label>
+          </div>
+          <p className="mt-1.5 text-xs text-muted">{t("prof.limitHint")}</p>
+          <p className="mb-1 mt-3 text-sm text-muted">{t("prof.window")}</p>
+          <div className="flex items-center gap-2 text-sm">
+            <span>{t("prof.windowFrom")}</span>
+            <input
+              type="time"
+              value={windowStart}
+              onChange={(e) => setWindowStart(e.target.value)}
+              aria-label={`${t("prof.window")} ${t("prof.windowFrom")}`}
+              className={`${inputClass} !w-auto`}
+            />
+            <span>{t("prof.windowTo")}</span>
+            <input
+              type="time"
+              value={windowEnd}
+              onChange={(e) => setWindowEnd(e.target.value)}
+              aria-label={`${t("prof.window")} ${t("prof.windowTo")}`}
+              className={`${inputClass} !w-auto`}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-muted">{t("prof.windowHint")}</p>
+        </fieldset>
+        <div className="mb-4">
+          <Toggle label={t("prof.offline")} checked={allowOffline} onChange={setAllowOffline} />
+          <p className="mt-1.5 text-xs text-muted">{t("prof.offlineHint")}</p>
+        </div>
         {error && <p className="mb-3 text-sm text-[#ff8589]">{error}</p>}
         <Button type="submit" variant="primary" className="w-full" disabled={busy || !name.trim() || (pinMode === "set" && !pinValid)}>
           {isNew ? t("prof.create") : t("common.save")}

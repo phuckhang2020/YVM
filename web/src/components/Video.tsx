@@ -4,7 +4,8 @@ import type { VideoCard as Card } from "../api/client";
 import { formatDuration, watchedFraction } from "../lib/format";
 import { useI18n } from "../i18n";
 
-function watchHref(video: Card, categoryId?: number) {
+export function watchHref(video: { id: number }, categoryId?: number, playlistId?: number) {
+  if (playlistId) return `/watch/${video.id}?p=${playlistId}`;
   return categoryId ? `/watch/${video.id}?c=${categoryId}` : `/watch/${video.id}`;
 }
 
@@ -27,10 +28,20 @@ export function Thumbnail({ video, className = "" }: { video: Card; className?: 
   );
 }
 
-export function VideoCard({ video, categoryId, compact = false }: { video: Card; categoryId?: number; compact?: boolean }) {
+export function VideoCard({
+  video,
+  categoryId,
+  playlistId,
+  compact = false,
+}: {
+  video: Card;
+  categoryId?: number;
+  playlistId?: number;
+  compact?: boolean;
+}) {
   if (compact) {
     return (
-      <Link to={watchHref(video, categoryId)} className="group flex gap-3 rounded-xl p-1 hover:bg-surface">
+      <Link to={watchHref(video, categoryId, playlistId)} className="group flex gap-3 rounded-xl p-1 hover:bg-surface">
         <Thumbnail video={video} className="w-40 shrink-0" />
         <div className="min-w-0 py-0.5">
           <h3 className="line-clamp-2 text-sm font-medium leading-snug">{video.title}</h3>
@@ -40,7 +51,7 @@ export function VideoCard({ video, categoryId, compact = false }: { video: Card;
     );
   }
   return (
-    <Link to={watchHref(video, categoryId)} className="group block">
+    <Link to={watchHref(video, categoryId, playlistId)} className="group block">
       <Thumbnail video={video} className="transition group-hover:rounded-md" />
       <h3 className="mt-2.5 line-clamp-2 font-medium leading-snug">{video.title}</h3>
       {video.channel_name && <p className="mt-1 truncate text-sm text-muted">{video.channel_name}</p>}
@@ -53,11 +64,13 @@ export function VideoRow({
   title,
   videos,
   categoryId,
+  playlistId,
   moreHref,
 }: {
   title: string;
   videos: Card[];
   categoryId?: number;
+  playlistId?: number;
   moreHref?: string;
 }) {
   const { t } = useI18n();
@@ -75,7 +88,7 @@ export function VideoRow({
       <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto scroll-px-4 px-4 pb-1 sm:scroll-px-6 sm:px-6">
         {videos.map((v) => (
           <div key={v.id} className="w-[72vw] max-w-[320px] shrink-0 snap-start sm:w-[300px]">
-            <VideoCard video={v} categoryId={categoryId} />
+            <VideoCard video={v} categoryId={categoryId} playlistId={playlistId} />
           </div>
         ))}
       </div>
@@ -87,12 +100,14 @@ export function VideoRow({
 export function VideoGrid({
   videos,
   categoryId,
+  playlistId,
   hasMore,
   loadingMore,
   onLoadMore,
 }: {
   videos: Card[];
   categoryId?: number;
+  playlistId?: number;
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
@@ -112,7 +127,7 @@ export function VideoGrid({
     <>
       <div className="grid grid-cols-1 gap-x-4 gap-y-8 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 2xl:grid-cols-4">
         {videos.map((v) => (
-          <VideoCard key={v.id} video={v} categoryId={categoryId} />
+          <VideoCard key={v.id} video={v} categoryId={categoryId} playlistId={playlistId} />
         ))}
       </div>
       <div ref={sentinel} className="h-10" />
