@@ -60,6 +60,10 @@ jobs:
           name: YVM-ipa
           path: ios/YVM.ipa
 
+      - name: Read the app version
+        id: version
+        run: echo "v=$(grep -E 'MARKETING_VERSION:' ios/project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')" >> "$GITHUB_OUTPUT"
+
       - name: Publish to release "ios-latest" (main only)
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -67,7 +71,7 @@ jobs:
           tag_name: ios-latest
           name: YVM cho iPhone (bản mới nhất)
           body: |
-            Bản build số ${{ github.run_number }} từ `main` (commit ${{ github.sha }}). Trong app: "Phiên bản 1.1.0 (${{ github.run_number }})".
+            Bản build số ${{ github.run_number }} từ `main` (commit ${{ github.sha }}). Trong app: "Phiên bản ${{ steps.version.outputs.v }} (${{ github.run_number }})".
             Tải trên iPhone: https://github.com/${{ github.repository }}/releases/download/ios-latest/YVM.ipa
             File chưa ký: mở bằng eSign để ký và cài. Hướng dẫn: docs/IOS.md
           files: ios/YVM.ipa
