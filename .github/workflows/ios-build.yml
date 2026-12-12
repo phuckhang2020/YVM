@@ -138,7 +138,7 @@ jobs:
           xcrun simctl boot "$UDID"
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      - run: brew install xcodegen && xcodegen generate
+      - run: (brew install xcodegen || (sleep 15; brew install xcodegen)) && xcodegen generate
 
       - name: UI test
         run: |
