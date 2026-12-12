@@ -9,7 +9,7 @@ mật khẩu chỉ được nhớ đến khi tắt app. Yêu cầu iOS 15 trở 
 ## Xem offline
 
 1. Trong Quản trị → Hồ sơ → Sửa, bật **Cho tải video về iPhone để xem offline** cho hồ sơ đó.
-2. Trong app, mở video → **Tải về máy**. Video tiếp tục tải khi app ở nền. Danh sách nằm ở tab **Đã tải**
+2. Trong app, mở video → **Tải về máy**. Để app mở cho tới khi tải xong (chạy nền được vài phút; bản cài bằng eSign không tải được khi app đã đóng). Danh sách nằm ở tab **Đã tải**
    (vuốt sang trái để xóa).
 3. Khi không vào được máy chủ hoặc điện thoại mất mạng, app tự chuyển sang danh sách video đã tải của hồ sơ đang dùng.
    Lúc mở app mà đang chờ kết nối, bấm **Xem video đã tải** để vào luôn. Có mạng lại thì app tự quay về
@@ -68,7 +68,7 @@ Bản build của mọi nhánh cũng có trong tab Actions → ios-build → Art
 
 ## Phiên bản và báo lỗi
 
-- Mỗi bản build có số riêng, hiện ở cuối màn chọn hồ sơ: "Phiên bản 1.2.0 (số build)". Số build là
+- Mỗi bản build có số riêng, hiện ở cuối màn chọn hồ sơ: "Phiên bản 1.2.1 (số build)". Số build là
   số lần chạy GitHub Actions, ghi trong mô tả của release `ios-latest`. Nếu số trong app nhỏ hơn số trên release
   thì iPhone vẫn đang chạy bản cũ: xóa app, tải lại IPA, ký và cài lại.
 - Máy chủ ghi phiên bản app của từng thiết bị vào `C:\YVM\data\logs\api.log` (dòng `Client ios ...`).

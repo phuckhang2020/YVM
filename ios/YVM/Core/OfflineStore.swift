@@ -348,18 +348,47 @@ final class OfflineDownloader: NSObject, URLSessionDownloadDelegate {
     /// Set by the app delegate when iOS wakes the app to finish background downloads.
     var backgroundCompletion: (() -> Void)?
 
+    /// A normal (in-app) session. A background session (downloads by the system while the app is
+    /// closed) failed with "Cannot create file" on iPhones where the app is installed with eSign:
+    /// the re-signed app's container is not reachable by the system download service. So saving runs
+    /// in the app; when the app goes to the background iOS gives it a few more minutes at most.
     private(set) lazy var session: URLSession = {
-        let config = URLSessionConfiguration.background(withIdentifier: Self.identifier)
-        config.sessionSendsLaunchEvents = true
-        config.isDiscretionary = false
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 60
+        config.timeoutIntervalForResource = 6 * 60 * 60
         config.allowsCellularAccess = true
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
     }()
+
+    /// Asks iOS for extra time when the app goes to the background while videos are saving.
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+    private var running = 0
 
     func start(url: URL, key: String) {
         let task = session.downloadTask(with: url)
         task.taskDescription = key
         task.resume()
+        DispatchQueue.main.async {
+            self.running += 1
+            if self.backgroundTask == .invalid {
+                self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "yvm.save") { [weak self] in
+                    self?.endBackgroundTime()
+                }
+            }
+        }
+    }
+
+    private func taskEnded() {
+        DispatchQueue.main.async {
+            self.running = max(0, self.running - 1)
+            if self.running == 0 { self.endBackgroundTime() }
+        }
+    }
+
+    private func endBackgroundTime() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 
     func cancel(key: String) {
@@ -409,6 +438,7 @@ final class OfflineDownloader: NSObject, URLSessionDownloadDelegate {
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        taskEnded()
         guard let error, let key = task.taskDescription else { return }
         let urlError = error as? URLError
         // Cancelled by the app (delete) is not a failure; cancelled because the user swiped the
