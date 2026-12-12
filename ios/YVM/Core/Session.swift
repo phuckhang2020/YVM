@@ -140,9 +140,10 @@ final class Session: ObservableObject {
     /// Saves both addresses after probing them. At least one must answer, so a typo never locks the user out.
     /// Returns which servers answered, for the setup screen.
     func saveServers(home: URL?, remote: URL?, preferred newPreferred: ServerKind) async throws -> [ServerKind: Bool] {
-        async let homeOK = APIClient.probe(home)
-        async let remoteOK = APIClient.probe(remote)
-        let results: [ServerKind: Bool] = [.home: await homeOK, .remote: await remoteOK]
+        // One after the other (no `async let`): simpler for older iOS versions, at most a few seconds.
+        let homeOK = await APIClient.probe(home)
+        let remoteOK = await APIClient.probe(remote)
+        let results: [ServerKind: Bool] = [.home: homeOK, .remote: remoteOK]
         guard results.values.contains(true) else { throw APIError.unreachable }
 
         let defaults = UserDefaults.standard
@@ -207,9 +208,8 @@ final class Session: ObservableObject {
     func refresh() async throws {
         guard let api else { return }
         do {
-            async let meReq: Me = api.get("/me")
-            async let catsReq: [Category] = api.get("/me/categories")
-            let (m, c) = try await (meReq, catsReq)
+            let m: Me = try await api.get("/me")
+            let c: [Category] = try await api.get("/me/categories")
             me = m
             categories = c
             OfflineStore.shared.rememberProfile(m)
