@@ -218,8 +218,8 @@ final class Session: ObservableObject {
     /// Returns which servers answered, for the setup screen.
     func saveServers(home: URL?, remote: URL?, preferred newPreferred: ServerKind) async throws -> [ServerKind: Bool] {
         // One after the other (no `async let`): simpler for older iOS versions, at most a few seconds.
-        let homeOK = await APIClient.probe(home)
-        let remoteOK = await APIClient.probe(remote)
+        let homeOK = await APIClient.probe(home, patient: true)
+        let remoteOK = await APIClient.probe(remote, patient: true)
         let results: [ServerKind: Bool] = [.home: homeOK, .remote: remoteOK]
         guard results.values.contains(true) else { throw APIError.unreachable }
 

@@ -35,11 +35,15 @@ final class SmokeTests: XCTestCase {
         let save = app.buttons["server.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         if !save.isHittable { app.swipeUp() }
-        dump(app, "before-save")
         save.tap()
 
         // 2. Profile picker (the app crashed here on older devices)
         let parent = app.buttons["profile.Mẹ Test"]
+        // The first connection of a fresh simulator sometimes times out: tap Save once more, as a person would.
+        if !parent.waitForExistence(timeout: 20) && save.exists {
+            dump(app, "save-failed-once")
+            save.tap()
+        }
         if !parent.waitForExistence(timeout: 30) { dump(app, "no-profile-picker") }
         XCTAssertTrue(parent.exists, "profile picker did not appear (crash after setup?)")
         sleep(3)

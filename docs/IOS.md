@@ -68,7 +68,7 @@ Bản build của mọi nhánh cũng có trong tab Actions → ios-build → Art
 
 ## Phiên bản và báo lỗi
 
-- Mỗi bản build có số riêng, hiện ở cuối màn chọn hồ sơ: "Phiên bản 1.1.0 (số build)". Số build là
+- Mỗi bản build có số riêng, hiện ở cuối màn chọn hồ sơ: "Phiên bản 1.2.0 (số build)". Số build là
   số lần chạy GitHub Actions, ghi trong mô tả của release `ios-latest`. Nếu số trong app nhỏ hơn số trên release
   thì iPhone vẫn đang chạy bản cũ: xóa app, tải lại IPA, ký và cài lại.
 - Máy chủ ghi phiên bản app của từng thiết bị vào `C:\YVM\data\logs\api.log` (dòng `Client ios ...`).
