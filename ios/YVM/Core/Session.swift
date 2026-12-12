@@ -98,6 +98,7 @@ final class Session: ObservableObject {
         for (kind, url) in candidates {
             if await APIClient.probe(url) {
                 activate(kind, url)
+                await ciAutoSignIn()
                 return true
             }
         }
@@ -113,6 +114,17 @@ final class Session: ObservableObject {
         activeKind = kind
         reachability = .ok
         Task { await loadConfig() }
+    }
+
+    /// CI only (simulator smoke test): YVM_CI_PROFILE=<id> signs that PIN-less profile in by itself.
+    private func ciAutoSignIn() async {
+        guard stage == .pickProfile,
+              let raw = ProcessInfo.processInfo.environment["YVM_CI_PROFILE"], let id = Int(raw),
+              let publicAPI,
+              let profiles: [ProfilePublic] = try? await publicAPI.get("/profiles"),
+              let profile = profiles.first(where: { $0.id == id })
+        else { return }
+        try? await signIn(profile: profile, pin: nil)
     }
 
     /// Language is a server setting (Admin > Settings), shared with the web app.
