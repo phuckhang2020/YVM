@@ -2,6 +2,17 @@ import AVFoundation
 import AVKit
 import SwiftUI
 
+/// How many players have a video loaded right now. The app waits until it is 0 before swapping
+/// the whole screen (going offline or back online), so a playing video is never cut off.
+@MainActor
+final class PlaybackActivity: ObservableObject {
+    static let shared = PlaybackActivity()
+    @Published private(set) var count = 0
+    var isActive: Bool { count > 0 }
+    func began() { count += 1 }
+    func ended() { count = max(0, count - 1) }
+}
+
 /// Owns the single AVPlayer for the watch screen. Switching videos replaces the item,
 /// so autoplay of the next video and Picture in Picture keep working.
 @MainActor
@@ -53,6 +64,7 @@ final class PlayerController: ObservableObject {
     }
 
     func load(id: Int, url: URL, startAt: Int) {
+        if loadedId == nil { PlaybackActivity.shared.began() }
         loadedId = id
         let item = AVPlayerItem(url: url)
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
@@ -76,6 +88,7 @@ final class PlayerController: ObservableObject {
 
     func stop() {
         flushHeartbeat()
+        if loadedId != nil { PlaybackActivity.shared.ended() }
         loadedId = nil
         player.pause()
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
@@ -199,6 +212,8 @@ struct WatchScreen: View {
     @State private var lastSaved = -1
     @State private var playlistName: String?
     @State private var blockedReason: String?
+    /// "More videos" under the list: the whole library, page by page, so scrolling never runs out.
+    @StateObject private var more = VideoPager()
 
     private var activeId: Int { currentId ?? videoId }
     private var listCategory: Int? { categoryId ?? detail?.categories.first?.id }
@@ -212,36 +227,34 @@ struct WatchScreen: View {
         }
     }
 
+    /// Like the YouTube app: the player stays pinned at the top and keeps playing while the
+    /// title, description and other videos scroll underneath it.
     private var content: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+        GeometryReader { geo in
+            VStack(spacing: 0) {
                 ZStack {
                     Color.black
                     PlayerView(player: controller.player, presentation: presentation)
                     if detail == nil { ProgressView() }
                     endOverlay
                 }
-                .aspectRatio(16 / 9, contentMode: .fit)
+                // 16:9 across the width. Turned sideways it takes at most 60% of the height,
+                // so the list underneath can still scroll.
+                .frame(maxWidth: .infinity)
+                .frame(height: min(geo.size.width * 9 / 16, geo.size.height * 0.6))
 
-                if let detail { info(detail) }
-
-                if !related.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if let playlistName {
-                            Text(L("watch.inPlaylist", ["name": playlistName])).font(.headline)
-                        } else if let name = detail?.categories.first(where: { $0.id == listCategory })?.name {
-                            Text(L("watch.sameCategory", ["name": name])).font(.headline)
-                        }
-                        ForEach(related.filter { $0.id != activeId }) { video in
-                            Button {
-                                switchTo(video.id)
-                            } label: {
-                                CompactVideoRow(video: video)
-                            }
-                            .buttonStyle(.plain)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            Color.clear.frame(height: 0).id("top")
+                            if let detail { info(detail) }
+                            relatedSection
+                            moreSection
                         }
                     }
-                    .padding(16)
+                    .onChange(of: activeId) { _ in
+                        withAnimation { proxy.scrollTo("top", anchor: .top) }
+                    }
                 }
             }
         }
@@ -271,6 +284,72 @@ struct WatchScreen: View {
     }
 
     // MARK: sections
+
+    @ViewBuilder
+    private var relatedSection: some View {
+        if !related.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                if let playlistName {
+                    Text(L("watch.inPlaylist", ["name": playlistName])).font(.headline)
+                } else if let name = detail?.categories.first(where: { $0.id == listCategory })?.name {
+                    Text(L("watch.sameCategory", ["name": name])).font(.headline)
+                }
+                ForEach(related.filter { $0.id != activeId }) { video in
+                    Button {
+                        switchTo(video.id)
+                    } label: {
+                        CompactVideoRow(video: video)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    /// Library videos not already in the list above.
+    private var moreVideos: [VideoCard] {
+        var shown = Set(related.map(\.id))
+        shown.insert(activeId)
+        return more.items.filter { !shown.contains($0.id) }
+    }
+
+    @ViewBuilder
+    private var moreSection: some View {
+        let videos = moreVideos
+        if !videos.isEmpty {
+            Text(L("watch.moreVideos"))
+                .font(.headline)
+                .padding(.horizontal, 16)
+                .padding(.top, related.isEmpty ? 16 : 0)
+                .padding(.bottom, 10)
+            ForEach(videos) { video in
+                Button {
+                    switchTo(video.id)
+                } label: {
+                    CompactVideoRow(video: video)
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+            }
+        }
+        if more.loading {
+            ProgressView().frame(maxWidth: .infinity).padding()
+        } else if more.hasMore {
+            // Reaching the bottom loads the next page. The id changes with each page, so this
+            // fires again even when a whole page was already in the list above.
+            Color.clear
+                .frame(height: 1)
+                .id("more-\(more.items.count)")
+                .onAppear { loadMore() }
+        }
+        Color.clear.frame(height: 24)
+    }
+
+    private func loadMore() {
+        Task { try? await more.loadMore(api: session.api, categoryId: nil, query: nil) }
+    }
 
     @ViewBuilder
     private func info(_ video: VideoDetail) -> some View {
@@ -417,6 +496,7 @@ struct WatchScreen: View {
                 ])
                 related = page.items
             }
+            if more.items.isEmpty { try? await more.reset(api: api, categoryId: nil, query: nil) }
         } catch {
             if case let APIError.server(status, code) = error, status == 403, ScreenTime.blockingCodes.contains(code) {
                 await session.loadScreenTime()

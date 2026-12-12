@@ -94,6 +94,7 @@ enum L10n {
         "watch.upNext": "TIẾP THEO",
         "watch.endOfList": "Đã xem hết danh sách này.",
         "watch.replay": "Xem lại",
+        "watch.moreVideos": "Video khác",
         "adminLogin.hint": "Nhập mật khẩu quản trị để mở trang quản trị ngay trong app.",
         "adminLogin.password": "Mật khẩu quản trị",
         "adminLogin.open": "Mở quản trị",
@@ -122,6 +123,10 @@ enum L10n {
         "off.emptyHint": "Mở một video và bấm “Tải về máy” để xem khi không có mạng.",
         "off.playingSaved": "Đang phát bản đã tải về máy",
         "off.banner": "Không có kết nối, đang xem video đã tải",
+        "off.reconnected": "Đã kết nối lại máy chủ",
+        "off.backOnline": "Vào ứng dụng",
+        "off.watchSaved": "Xem video đã tải",
+        "off.otherSaved": "Video đã tải khác",
         "app.version": "Phiên bản {v}",
     ]
 
@@ -197,6 +202,7 @@ enum L10n {
         "watch.upNext": "UP NEXT",
         "watch.endOfList": "You've reached the end of this list.",
         "watch.replay": "Replay",
+        "watch.moreVideos": "More videos",
         "adminLogin.hint": "Enter the admin password to open the admin pages in the app.",
         "adminLogin.password": "Admin password",
         "adminLogin.open": "Open admin",
@@ -225,6 +231,10 @@ enum L10n {
         "off.emptyHint": "Open a video and tap “Save to phone” to watch it without a connection.",
         "off.playingSaved": "Playing the copy saved on this phone",
         "off.banner": "No connection: showing saved videos",
+        "off.reconnected": "Connected to the server again",
+        "off.backOnline": "Back to the app",
+        "off.watchSaved": "Watch saved videos",
+        "off.otherSaved": "Other saved videos",
         "app.version": "Version {v}",
     ]
 }

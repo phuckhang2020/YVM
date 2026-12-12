@@ -1,4 +1,6 @@
+import Combine
 import Foundation
+import Network
 import SwiftUI
 
 enum ServerKind: String, CaseIterable, Identifiable {
@@ -34,6 +36,10 @@ final class Session: ObservableObject {
     /// Last known watch time for this profile (also used to enforce the limit while offline).
     @Published private(set) var screenTime: ScreenTime?
     @Published var lastError: String?
+    /// False while the phone has no network at all (Wi-Fi and mobile data off, airplane mode).
+    @Published private(set) var networkAvailable = true
+    /// Showing the saved videos instead of the online app (no server answers, or chosen while connecting).
+    @Published private(set) var offlineBrowsing = false
 
     private let homeKey = "yvm.server.home"
     private let remoteKey = "yvm.server.remote"
@@ -41,6 +47,10 @@ final class Session: ObservableObject {
     private let legacyKey = "yvm.serverURL"
     private let tokenKey = "yvm.profileToken"
     private var resolving: Task<Bool, Never>?
+    private let pathMonitor = NWPathMonitor()
+    private var playbackWatch: AnyCancellable?
+    /// The server stopped answering while a video was playing: look again once it stops.
+    private var recheckAfterPlayback = false
 
     init() {
         let defaults = UserDefaults.standard
@@ -55,6 +65,18 @@ final class Session: ObservableObject {
         remoteURL = defaults.string(forKey: remoteKey).flatMap(URL.init(string:))
         preferred = defaults.string(forKey: preferredKey).flatMap(ServerKind.init(rawValue:)) ?? .home
         if hasServers { stage = Keychain.get(tokenKey) == nil ? .pickProfile : .ready }
+
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let ok = path.status == .satisfied
+            Task { @MainActor in self?.networkChanged(ok) }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "com.phuckhang.yvm.network"))
+        playbackWatch = PlaybackActivity.shared.$count
+            .removeDuplicates()
+            .sink { [weak self] count in
+                guard count == 0 else { return }
+                Task { @MainActor in self?.playbackStopped() }
+            }
     }
 
     var hasServers: Bool { homeURL != nil || remoteURL != nil }
@@ -95,15 +117,67 @@ final class Session: ObservableObject {
     private func performResolve() async -> Bool {
         guard hasServers else { return false }
         if serverURL == nil { reachability = .checking }
-        for (kind, url) in candidates {
-            if await APIClient.probe(url) {
-                activate(kind, url)
-                await ciAutoSignIn()
-                return true
+        // No network at all: no point waiting for the probes to time out.
+        if networkAvailable {
+            for (kind, url) in candidates {
+                if await APIClient.probe(url) {
+                    activate(kind, url)
+                    await ciAutoSignIn()
+                    return true
+                }
             }
         }
-        reachability = .unreachable
+        markUnreachable()
         return false
+    }
+
+    /// Neither server answers. Saved videos (if any) open instead of the "can't reach" screen.
+    /// A video that is already playing keeps playing: the switch waits until its screen closes.
+    private func markUnreachable() {
+        if PlaybackActivity.shared.isActive && reachability == .ok && !offlineBrowsing {
+            recheckAfterPlayback = true
+            return
+        }
+        reachability = .unreachable
+        if OfflineStore.shared.hasItemsForSavedProfile { offlineBrowsing = true }
+    }
+
+    // MARK: offline
+
+    /// "Watch saved videos" while the app is still looking for a server.
+    func enterOffline() {
+        offlineBrowsing = true
+    }
+
+    /// Back to the online app (the server answers again).
+    func leaveOffline() {
+        offlineBrowsing = false
+    }
+
+    private func networkChanged(_ ok: Bool) {
+        guard ok != networkAvailable else { return }
+        networkAvailable = ok
+        guard hasServers, !editingServers else { return }
+        if ok {
+            // Network is back: find the server again (leaves offline mode when one answers).
+            Task { await resolveServer() }
+        } else {
+            // Wait a moment: switching from Wi-Fi to mobile data can drop the network briefly.
+            Task {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                if !networkAvailable { await resolveServer() }
+            }
+        }
+    }
+
+    /// No video is playing any more: apply a switch that was held back while one was.
+    private func playbackStopped() {
+        if recheckAfterPlayback {
+            recheckAfterPlayback = false
+            Task { await resolveServer() }
+        } else if offlineBrowsing && reachability == .ok {
+            offlineBrowsing = false
+        }
     }
 
     private func activate(_ kind: ServerKind, _ url: URL) {
@@ -113,6 +187,9 @@ final class Session: ObservableObject {
         }
         activeKind = kind
         reachability = .ok
+        recheckAfterPlayback = false
+        // Back online. While a saved video plays, the offline screen stays and offers "Back to the app".
+        if offlineBrowsing && !PlaybackActivity.shared.isActive { offlineBrowsing = false }
         Task { await loadConfig() }
     }
 
@@ -197,6 +274,7 @@ final class Session: ObservableObject {
     }
 
     func signOut() {
+        offlineBrowsing = false
         Keychain.set(tokenKey, nil)
         OfflineStore.shared.forgetProfile()
         me = nil
