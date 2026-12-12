@@ -2,21 +2,21 @@ import { useEffect, useState } from "react";
 import { BackspaceIcon } from "./Icons";
 import { useI18n } from "../i18n";
 
-/** Big-button number pad that kids can use. Submits automatically at maxLength,
- *  or with the OK button for shorter PINs (4-6 digits). */
+/** Big-button number pad that kids can use. With a known PIN length it shows exactly that many dots
+ *  and submits by itself on the last digit; otherwise (older PINs) 4-6 digits and the OK button. */
 export function PinPad({
   onSubmit,
   busy,
   error,
-  maxLength = 6,
-  minLength = 4,
+  length,
 }: {
   onSubmit: (pin: string) => void;
   busy: boolean;
   error?: string;
-  maxLength?: number;
-  minLength?: number;
+  length?: number | null;
 }) {
+  const maxLength = length ?? 6;
+  const minLength = length ?? 4;
   const { t } = useI18n();
   const [pin, setPin] = useState("");
 
@@ -44,11 +44,11 @@ export function PinPad({
   return (
     <div>
       <div className="mb-2 flex justify-center gap-3" aria-label={t("pin.entered", { n: pin.length })}>
-        {Array.from({ length: maxLength }).map((_, i) => (
+        {Array.from({ length: length ?? Math.max(4, pin.length) }).map((_, i) => (
           <span
             key={i}
             className={`h-3.5 w-3.5 rounded-full border-2 ${
-              i < pin.length ? "border-fg bg-fg" : i < minLength ? "border-muted" : "border-line"
+              i < pin.length ? "border-fg bg-fg" : "border-muted"
             }`}
           />
         ))}

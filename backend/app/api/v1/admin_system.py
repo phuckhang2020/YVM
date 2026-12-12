@@ -12,6 +12,7 @@ from datetime import datetime
 from app.models import ChannelItem, DownloadJob, ItemStatus, JobStatus, Video
 from app.models.settings import (
     ADMIN_PASSWORD_HASH,
+    ADMIN_PASSWORD_LENGTH,
     DEFAULT_QUALITY,
     LANGUAGE,
     MIN_FREE_GB,
@@ -131,5 +132,6 @@ def change_password(body: PasswordChange, _: AdminDep, session: DbSession):
         login_throttle.record_failure("admin")
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="invalid_password")
     app_settings.set_value(session, ADMIN_PASSWORD_HASH, hash_secret(body.new_password))
+    app_settings.set_value(session, ADMIN_PASSWORD_LENGTH, str(len(body.new_password)))
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

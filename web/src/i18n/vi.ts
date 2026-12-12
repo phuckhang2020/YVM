@@ -219,7 +219,7 @@ export const vi = {
   "prof.created": "Đã tạo hồ sơ",
   "prof.deleteTitle": "Xóa hồ sơ?",
   "prof.deleteMessage": "Hồ sơ “{name}” và lịch sử xem của hồ sơ này sẽ bị xóa. Video trong thư viện không bị ảnh hưởng.",
-  "prof.pinInvalid": "PIN gồm 4 đến 6 chữ số.",
+  "prof.pinInvalid": "PIN gồm 4 hoặc 6 chữ số.",
   "prof.new": "Hồ sơ mới",
   "prof.edit": "Sửa hồ sơ",
   "prof.namePlaceholder": "Ví dụ: Bé Na",
@@ -236,7 +236,7 @@ export const vi = {
   "prof.removePin": "Bỏ PIN",
   "prof.noPin": "Không cần PIN",
   "prof.newPin": "Mã PIN mới",
-  "prof.pinPlaceholder": "4 đến 6 chữ số",
+  "prof.pinPlaceholder": "4 hoặc 6 chữ số",
   "prof.create": "Tạo hồ sơ",
 
   // admin: settings

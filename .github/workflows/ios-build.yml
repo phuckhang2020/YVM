@@ -43,6 +43,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           test -d build/Build/Products/Release-iphoneos/YVM.app
 
@@ -66,7 +67,7 @@ jobs:
           tag_name: ios-latest
           name: YVM cho iPhone (bản mới nhất)
           body: |
-            Bản build mới nhất từ `main` (commit ${{ github.sha }}).
+            Bản build số ${{ github.run_number }} từ `main` (commit ${{ github.sha }}). Trong app: "Phiên bản 1.1.0 (${{ github.run_number }})".
             Tải trên iPhone: https://github.com/${{ github.repository }}/releases/download/ios-latest/YVM.ipa
             File chưa ký: mở bằng eSign để ký và cài. Hướng dẫn: docs/IOS.md
           files: ios/YVM.ipa
@@ -79,3 +80,128 @@ jobs:
         with:
           name: build-log
           path: ios/build.log
+
+  # Runs the real app in the iPhone Simulator against a throwaway YVM server on this machine:
+  # server setup, PIN dots, switching profile and the watch-time limit. A crash fails the job and
+  # its crash report is uploaded. iPhone SE (3rd gen) has the iPhone 7 screen size.
+  ui-test:
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ios: ["latest", "16.4"]
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      YVM_DATA_DIR: ${{ github.workspace }}/../yvm-ci/data
+      YVM_MEDIA_DIR: ${{ github.workspace }}/../yvm-ci/media
+      YVM_WEB_DIR: ${{ github.workspace }}/../yvm-ci/none
+      YVM_SECRET_KEY: ci-secret-key-that-is-long-enough-1234567890
+      YVM_ADMIN_PASSWORD_INITIAL: ci-admin-pass
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Start a YVM server for the app
+        working-directory: backend
+        run: |
+          pip install -q -e .
+          python ../ios/ci/seed_server.py ../ios/ci/sample.mp4 ../ios/ci/thumb.jpg
+          nohup python -m app.run api > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/api/v1/health >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8080/api/v1/profiles
+
+      - name: Install the iOS ${{ matrix.ios }} simulator
+        if: matrix.ios != 'latest'
+        run: |
+          xcrun simctl list runtimes >/dev/null   # starts the simulator service first
+          xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.ios }} || \
+            (sleep 20; xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.ios }})
+          xcrun simctl list runtimes
+
+      - name: Create a simulator
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          want = '${{ matrix.ios }}'
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          rs = [r for r in rs if want == 'latest' or r['version'].startswith(want)]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'])")
+          echo "Runtime: $RUNTIME"
+          UDID=$(xcrun simctl create yvm-ci "iPhone SE (3rd generation)" "$RUNTIME")
+          xcrun simctl boot "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - run: (brew install xcodegen || (sleep 15; brew install xcodegen)) && xcodegen generate
+
+      - name: UI test
+        if: matrix.ios == 'latest'
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project YVM.xcodeproj -scheme YVM \
+            -destination "id=$UDID" \
+            -derivedDataPath build \
+            -resultBundlePath "$RUNNER_TEMP/ui-${{ matrix.ios }}.xcresult" \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee test.log | grep -E "error:|Test Case|XCTAssert|TEST (SUCCEEDED|FAILED)|\*\* " || true
+          grep -q "TEST SUCCEEDED" test.log
+
+      # XCTest's runner is unreliable on old simulator runtimes in CI, so on iOS 16 the app is
+      # installed and launched directly: first with no server, then with the server already set and
+      # a profile signed in (YVM_CI_PROFILE), checking that it keeps running and talks to the server.
+      - name: Launch test
+        if: matrix.ios != 'latest'
+        run: |
+          set -o pipefail
+          xcodebuild build -project YVM.xcodeproj -scheme YVM -destination "id=$UDID" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee test.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          APP=build/Build/Products/Debug-iphonesimulator/YVM.app
+          xcrun simctl install "$UDID" "$APP"
+          alive() { xcrun simctl spawn "$UDID" launchctl list | grep -q "com.phuckhang.yvm"; }
+
+          echo "--- 1. fresh launch (server setup screen)"
+          xcrun simctl launch "$UDID" com.phuckhang.yvm
+          sleep 15
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/out-1-setup.png" || true
+          alive || { echo "::error::app is not running after a fresh launch"; exit 1; }
+          xcrun simctl terminate "$UDID" com.phuckhang.yvm || true
+
+          echo "--- 2. server already set, profile 2 signs in by itself"
+          xcrun simctl spawn "$UDID" defaults write com.phuckhang.yvm yvm.server.home "http://127.0.0.1:8080"
+          SIMCTL_CHILD_YVM_CI_PROFILE=2 xcrun simctl launch "$UDID" com.phuckhang.yvm
+          for i in $(seq 1 45); do grep -q '"GET /api/v1/me/screen-time' "$RUNNER_TEMP/api.log" && break; sleep 2; done
+          sleep 5
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/out-2-home.png" || true
+          alive || { echo "::error::app is not running with a server set"; exit 1; }
+          grep -q '"GET /api/v1/me/playlists' "$RUNNER_TEMP/api.log" || { echo "::error::app did not reach the home screen"; exit 1; }
+          grep -q '"GET /api/v1/me/screen-time' "$RUNNER_TEMP/api.log" || { echo "::error::home did not load watch time"; exit 1; }
+          echo "app is running and loaded the home screen"
+
+      - name: Crash reports and logs
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp ~/Library/Logs/DiagnosticReports/YVM* "$RUNNER_TEMP/out/" 2>/dev/null || true
+          cp "$RUNNER_TEMP"/out-*.png "$RUNNER_TEMP/out/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/api.log" test.log "$RUNNER_TEMP/out/" 2>/dev/null || true
+          for f in "$RUNNER_TEMP"/out/YVM*; do [ -f "$f" ] && { echo "=== $f"; head -c 12000 "$f"; }; done
+          echo "=== test.log (end)"; grep -v "^\s*$" test.log | grep -vE "^(Copy|Process|Ld |CodeSign|Write|Gen|Compile|SwiftDriver|Swift|Emit|cd |    |builtin|Validate|Touch|Register|ProcessInfo|ExtractAppIntents|RegisterExecutionPolicy|Create|Sign|Link|MkDir|PhaseScript)" | tail -80 || true
+          echo "=== simulator log (YVM)"; xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process == "YVM"' 2>/dev/null | tail -60 || true
+          grep -E "Client|ERROR" "$RUNNER_TEMP/api.log" || true
+          tail -40 "$RUNNER_TEMP/api.log" | sed 's/?t=[^ ]*//'
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-${{ matrix.ios }}
+          path: |
+            ${{ runner.temp }}/out
+            ${{ runner.temp }}/ui-${{ matrix.ios }}.xcresult

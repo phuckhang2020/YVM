@@ -27,6 +27,8 @@ class Profile(Base):
     name: Mapped[str] = mapped_column(String(100))
     avatar: Mapped[str | None] = mapped_column(String(100))
     pin_hash: Mapped[str | None] = mapped_column(String(200))
+    # Shown as that many dots on the PIN pad (None for PINs set before this was stored, learned at next sign-in).
+    pin_length: Mapped[int | None] = mapped_column(Integer)
     all_categories: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     autoplay_next: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     # Screen time: minutes per day (None = no limit) and an allowed window "HH:MM"-"HH:MM" (both or neither).

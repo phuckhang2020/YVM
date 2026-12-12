@@ -108,6 +108,7 @@ struct VideoRowView: View {
                                 VideoCardView(video: video).frame(width: 260)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("video.\(video.title)")
                         }
                     }
                     .padding(.horizontal, 16)
@@ -135,6 +136,7 @@ struct VideoGrid: View {
                     VideoCardView(video: video)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("video.\(video.title)")
                 .onAppear { if video.id == videos.last?.id { onReachEnd() } }
             }
         }

@@ -341,3 +341,41 @@ def test_ytdlp_update_schedule_and_result(client, admin, migrated_db):
 def test_version_compare():
     assert ytdlp_update.parse_version("2026.12.06") > ytdlp_update.parse_version("2026.11.30")
     assert ytdlp_update.parse_version("2026.12.06.232455") > ytdlp_update.parse_version("2026.12.06")
+
+
+# ------------------------------------------------------------------ PIN dots
+
+
+def test_pin_length_is_public_and_learned_for_old_pins(client, admin, migrated_db):
+    r = client.post("/api/v1/admin/profiles", json={"name": "Na", "pin": "123456"}, headers=admin)
+    pid = r.json()["id"]
+    assert client.post("/api/v1/admin/profiles", json={"name": "X", "pin": "12345"}, headers=admin).status_code == 422
+    listed = {p["id"]: p for p in client.get("/api/v1/profiles").json()}
+    assert listed[pid]["pin_length"] == 6
+    client.patch(f"/api/v1/admin/profiles/{pid}", json={"pin": "4321"}, headers=admin)
+    assert {p["id"]: p for p in client.get("/api/v1/profiles").json()}[pid]["pin_length"] == 4
+    client.patch(f"/api/v1/admin/profiles/{pid}", json={"clear_pin": True}, headers=admin)
+    assert {p["id"]: p for p in client.get("/api/v1/profiles").json()}[pid]["pin_length"] is None
+
+    # a PIN stored before lengths were kept (5 digits allowed back then): learned at the next good sign-in
+    from app.models import Profile
+    from app.services.security import hash_secret
+
+    with Session(migrated_db) as s:
+        p = s.get(Profile, pid)
+        p.pin_hash, p.pin_length = hash_secret("97531"), None
+        s.commit()
+    assert {p["id"]: p for p in client.get("/api/v1/profiles").json()}[pid]["pin_length"] is None
+    assert client.post(f"/api/v1/auth/profile/{pid}", json={"pin": "97531"}).status_code == 200
+    assert {p["id"]: p for p in client.get("/api/v1/profiles").json()}[pid]["pin_length"] == 5
+
+
+def test_admin_password_length_in_public_config(client, admin):
+    assert client.get("/api/v1/config").json()["admin_password_length"] == len("parent-pass")
+    r = client.post(
+        "/api/v1/admin/password",
+        json={"current_password": "parent-pass", "new_password": "abcdefghij"},
+        headers=admin,
+    )
+    assert r.status_code == 204
+    assert client.get("/api/v1/config").json()["admin_password_length"] == 10

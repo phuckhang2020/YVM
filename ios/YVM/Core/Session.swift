@@ -29,6 +29,8 @@ final class Session: ObservableObject {
     @Published var editingServers = false
     /// Admin token for the in-app admin pages: memory only, so closing the app signs the parent out.
     @Published var adminToken: String?
+    /// Characters in the admin password (from /config), for the dots under the password field.
+    @Published private(set) var adminPasswordLength: Int?
     /// Last known watch time for this profile (also used to enforce the limit while offline).
     @Published private(set) var screenTime: ScreenTime?
     @Published var lastError: String?
@@ -96,6 +98,7 @@ final class Session: ObservableObject {
         for (kind, url) in candidates {
             if await APIClient.probe(url) {
                 activate(kind, url)
+                await ciAutoSignIn()
                 return true
             }
         }
@@ -113,9 +116,21 @@ final class Session: ObservableObject {
         Task { await loadConfig() }
     }
 
+    /// CI only (simulator smoke test): YVM_CI_PROFILE=<id> signs that PIN-less profile in by itself.
+    private func ciAutoSignIn() async {
+        guard stage == .pickProfile,
+              let raw = ProcessInfo.processInfo.environment["YVM_CI_PROFILE"], let id = Int(raw),
+              let publicAPI,
+              let profiles: [ProfilePublic] = try? await publicAPI.get("/profiles"),
+              let profile = profiles.first(where: { $0.id == id })
+        else { return }
+        try? await signIn(profile: profile, pin: nil)
+    }
+
     /// Language is a server setting (Admin > Settings), shared with the web app.
     func loadConfig() async {
         guard let publicAPI, let config: PublicConfig = try? await publicAPI.get("/config") else { return }
+        adminPasswordLength = config.adminPasswordLength
         if L10n.supported.contains(config.language), config.language != language {
             L10n.lang = config.language
             language = config.language
@@ -125,9 +140,10 @@ final class Session: ObservableObject {
     /// Saves both addresses after probing them. At least one must answer, so a typo never locks the user out.
     /// Returns which servers answered, for the setup screen.
     func saveServers(home: URL?, remote: URL?, preferred newPreferred: ServerKind) async throws -> [ServerKind: Bool] {
-        async let homeOK = APIClient.probe(home)
-        async let remoteOK = APIClient.probe(remote)
-        let results: [ServerKind: Bool] = [.home: await homeOK, .remote: await remoteOK]
+        // One after the other (no `async let`): simpler for older iOS versions, at most a few seconds.
+        let homeOK = await APIClient.probe(home)
+        let remoteOK = await APIClient.probe(remote)
+        let results: [ServerKind: Bool] = [.home: homeOK, .remote: remoteOK]
         guard results.values.contains(true) else { throw APIError.unreachable }
 
         let defaults = UserDefaults.standard
@@ -192,9 +208,8 @@ final class Session: ObservableObject {
     func refresh() async throws {
         guard let api else { return }
         do {
-            async let meReq: Me = api.get("/me")
-            async let catsReq: [Category] = api.get("/me/categories")
-            let (m, c) = try await (meReq, catsReq)
+            let m: Me = try await api.get("/me")
+            let c: [Category] = try await api.get("/me/categories")
             me = m
             categories = c
             OfflineStore.shared.rememberProfile(m)

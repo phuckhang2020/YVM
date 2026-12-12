@@ -62,12 +62,17 @@ struct ProfilePickerView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(busy)
+                                .accessibilityIdentifier("profile.\(profile.name)")
                             }
                         }
                         .padding(.horizontal, 24)
                     }
                 }
                 .frame(maxWidth: .infinity)
+                Text(L("app.version", ["v": AppInfo.display]))
+                    .font(.caption2)
+                    .foregroundColor(Theme.muted.opacity(0.7))
+                    .padding(.top, 40)
             }
             .refreshable { await load() }
         }

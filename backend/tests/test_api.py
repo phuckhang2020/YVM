@@ -404,7 +404,8 @@ def test_admin_media_links_work_and_expire_with_password(client, admin, library)
 
 
 def test_public_config_and_language_setting(client, admin):
-    assert client.get("/api/v1/config").json() == {"language": "vi", "timezone": "Asia/Ho_Chi_Minh", "app_version": "0.1.0"}
+    config = client.get("/api/v1/config").json()
+    assert config.items() >= {"language": "vi", "timezone": "Asia/Ho_Chi_Minh", "app_version": "0.1.0"}.items()
     r = client.patch("/api/v1/admin/settings", json={"language": "en", "timezone": "Europe/Berlin"}, headers=admin)
     assert r.status_code == 200 and r.json()["language"] == "en" and r.json()["timezone"] == "Europe/Berlin"
     assert client.get("/api/v1/config").json()["language"] == "en"

@@ -27,7 +27,7 @@ ALGORITHM = "HS256"
 ADMIN_TOKEN_TTL = timedelta(days=7)
 PROFILE_TOKEN_TTL = timedelta(days=90)
 MEDIA_TOKEN_TTL = timedelta(hours=12)
-PIN_RE = re.compile(r"^\d{4,6}$")
+PIN_RE = re.compile(r"^(\d{4}|\d{6})$")  # new PINs: 4 or 6 digits (older 5-digit PINs still sign in)
 
 _hasher = PasswordHasher()
 

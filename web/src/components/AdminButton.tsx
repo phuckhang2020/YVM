@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { errorMessage, publicApi, tokens, unwrap } from "../api/client";
 import { ShieldIcon } from "./Icons";
@@ -36,23 +36,44 @@ export function AdminLoginDialog({ open, onClose, onSuccess }: { open: boolean; 
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Length of the admin password, so the dots below show how many characters are expected.
+  const [length, setLength] = useState<number | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    publicApi
+      .GET("/api/v1/config")
+      .then(unwrap)
+      .then((c) => setLength(c.admin_password_length ?? null))
+      .catch(() => setLength(null));
+  }, [open]);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!password) return;
+  const signIn = async (value: string) => {
+    if (!value || busy) return;
     setBusy(true);
     setError(undefined);
     try {
-      const res = unwrap(await publicApi.POST("/api/v1/auth/admin", { body: { password } }));
+      const res = unwrap(await publicApi.POST("/api/v1/auth/admin", { body: { password: value } }));
       tokens.setAdmin(res.access_token);
       setPassword("");
       onClose();
       onSuccess();
     } catch (err) {
       setError(errorMessage(err));
+      setPassword("");
     } finally {
       setBusy(false);
     }
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void signIn(password);
+  };
+
+  const change = (value: string) => {
+    const next = length ? value.slice(0, length) : value;
+    setPassword(next);
+    if (length && next.length === length) void signIn(next);
   };
 
   return (
@@ -67,9 +88,20 @@ export function AdminLoginDialog({ open, onClose, onSuccess }: { open: boolean; 
           autoFocus
           autoComplete="current-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => change(e.target.value)}
+          maxLength={length ?? undefined}
           className="w-full rounded-xl border border-line bg-bg px-4 py-3 text-base outline-none focus:border-fg"
         />
+        {length ? (
+          <div className="mt-3 flex flex-wrap justify-center gap-2" aria-label={t("pin.entered", { n: password.length })}>
+            {Array.from({ length }).map((_, i) => (
+              <span
+                key={i}
+                className={`h-3 w-3 rounded-full border-2 ${i < password.length ? "border-fg bg-fg" : "border-muted"}`}
+              />
+            ))}
+          </div>
+        ) : null}
         <p className="mt-2 h-5 text-sm text-accent" role="alert">
           {error}
         </p>
