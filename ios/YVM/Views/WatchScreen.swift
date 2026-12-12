@@ -9,6 +9,8 @@ final class PlayerController: ObservableObject {
     let player = AVPlayer()
     var onTick: ((Int) -> Void)?
     var onEnded: (() -> Void)?
+    /// The video id whose item is in the player, so a re-run of the screen's task doesn't reload it.
+    private(set) var loadedId: Int?
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
 
@@ -28,7 +30,8 @@ final class PlayerController: ObservableObject {
         return s.isFinite ? Int(s) : 0
     }
 
-    func load(url: URL, startAt: Int) {
+    func load(id: Int, url: URL, startAt: Int) {
+        loadedId = id
         let item = AVPlayerItem(url: url)
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = NotificationCenter.default.addObserver(
@@ -50,6 +53,7 @@ final class PlayerController: ObservableObject {
     }
 
     func stop() {
+        loadedId = nil
         player.pause()
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
@@ -110,8 +114,12 @@ struct PlayerView: UIViewControllerRepresentable {
             _ playerViewController: AVPlayerViewController,
             willEndFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
         ) {
-            coordinator.animate(alongsideTransition: nil) { [presentation] context in
-                if !context.isCancelled { presentation.fullScreen = false }
+            // Leaving full screen must not pause: resume if it was playing when the user tapped minimise.
+            let wasPlaying = player.timeControlStatus != .paused
+            coordinator.animate(alongsideTransition: nil) { [presentation, player] context in
+                guard !context.isCancelled else { return }
+                presentation.fullScreen = false
+                if wasPlaying && player.rate == 0 { player.play() }
             }
         }
 
@@ -325,6 +333,8 @@ struct WatchScreen: View {
 
     private func load() async {
         guard let api = session.api else { return }
+        // SwiftUI restarts .task when the screen reappears (after full screen or PiP): keep the video playing.
+        if controller.loadedId == activeId && detail?.id == activeId { return }
         countdownTask?.cancel()
         endState = .playing
         lastSaved = -1
@@ -335,7 +345,7 @@ struct WatchScreen: View {
                 let pos = video.positionSec ?? 0
                 let duration = video.durationSec ?? 0
                 let resume = (!video.completed && pos > 5 && (duration == 0 || pos < duration - 5)) ? pos : 0
-                controller.load(url: url, startAt: resume)
+                controller.load(id: video.id, url: url, startAt: resume)
             }
             let page: VideoPage = try await api.get("/me/videos", query: [
                 "category_id": (categoryId ?? video.categories.first?.id).map { String($0) },

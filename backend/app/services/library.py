@@ -3,7 +3,8 @@
 A video is visible to a profile when ALL of these hold:
 - video.hidden is False
 - video.status is READY
-- the profile has all_categories=True, OR the video is in at least one category assigned to it
+- the profile has all_categories=True, OR the video is in at least one category assigned to it,
+  OR the video is in a playlist assigned to it
 Web and iOS both go through these functions.
 """
 
@@ -11,11 +12,21 @@ from __future__ import annotations
 
 import shutil
 
-from sqlalchemy import Select, and_, func, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.models import Category, Profile, Video, VideoStatus, profile_categories, video_categories
+from app.models import (
+    Category,
+    Playlist,
+    PlaylistVideo,
+    Profile,
+    Video,
+    VideoStatus,
+    playlist_profiles,
+    profile_categories,
+    video_categories,
+)
 from app.services.text import normalize_search
 
 API_PREFIX = "/api/v1"
@@ -30,10 +41,20 @@ def _assigned_video_ids(profile_id: int) -> Select:
     )
 
 
+def _playlist_video_ids(profile_id: int) -> Select:
+    return (
+        select(PlaylistVideo.video_id)
+        .join(playlist_profiles, playlist_profiles.c.playlist_id == PlaylistVideo.playlist_id)
+        .where(playlist_profiles.c.profile_id == profile_id)
+    )
+
+
 def _visible_conditions(profile: Profile):
     conds = [Video.hidden.is_(False), Video.status == VideoStatus.READY]
     if not profile.all_categories:
-        conds.append(Video.id.in_(_assigned_video_ids(profile.id)))
+        conds.append(
+            or_(Video.id.in_(_assigned_video_ids(profile.id)), Video.id.in_(_playlist_video_ids(profile.id)))
+        )
     return conds
 
 
@@ -72,6 +93,39 @@ def next_video(session: Session, profile: Profile, current: Video, category_id: 
     stmt = apply_category(visible_videos(profile), category_id)
     after = (Video.added_at < current.added_at) | ((Video.added_at == current.added_at) & (Video.id < current.id))
     return session.scalar(stmt.where(after).order_by(*VIDEO_ORDER).limit(1))
+
+
+def allowed_playlists(session: Session, profile: Profile) -> list[Playlist]:
+    stmt = select(Playlist).order_by(Playlist.sort_order, Playlist.name, Playlist.id)
+    if not profile.all_categories:
+        stmt = stmt.where(
+            Playlist.id.in_(select(playlist_profiles.c.playlist_id).where(playlist_profiles.c.profile_id == profile.id))
+        )
+    return list(session.scalars(stmt))
+
+
+def get_allowed_playlist(session: Session, profile: Profile, playlist_id: int) -> Playlist | None:
+    return next((p for p in allowed_playlists(session, profile) if p.id == playlist_id), None)
+
+
+def playlist_videos(session: Session, profile: Profile, playlist: Playlist) -> list[Video]:
+    """The playlist's videos the profile may see, in the parents' order."""
+    stmt = (
+        visible_videos(profile)
+        .join(PlaylistVideo, PlaylistVideo.video_id == Video.id)
+        .where(PlaylistVideo.playlist_id == playlist.id)
+        .order_by(PlaylistVideo.position, PlaylistVideo.video_id)
+    )
+    return list(session.scalars(stmt))
+
+
+def next_in_playlist(session: Session, profile: Profile, playlist: Playlist, current: Video) -> Video | None:
+    videos = playlist_videos(session, profile, playlist)
+    ids = [v.id for v in videos]
+    if current.id not in ids:
+        return None
+    i = ids.index(current.id)
+    return videos[i + 1] if i + 1 < len(videos) else None
 
 
 def apply_search(stmt: Select, q: str | None) -> Select:

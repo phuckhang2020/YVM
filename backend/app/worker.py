@@ -158,6 +158,43 @@ def _daily_backup() -> None:
         log.exception("Database backup failed")
 
 
+CHANNEL_POLL_SECONDS = 60
+
+
+def _check_channels(state: dict) -> None:
+    """Followed channels are looked at every minute; each one is fetched only when it is due."""
+    now = time.monotonic()
+    if now - state.get("channels", 0.0) < CHANNEL_POLL_SECONDS:
+        return
+    state["channels"] = now
+    from app.services import channels
+
+    try:
+        with session_factory()() as session:
+            channels.check_due(session)
+    except Exception:  # noqa: BLE001 - a channel problem must not stop downloads
+        log.exception("Channel check failed")
+
+
+def _maybe_update_ytdlp(state: dict) -> bool:
+    """True when a new yt-dlp was installed and the worker should restart to load it."""
+    now = time.monotonic()
+    if now - state.get("ytdlp", 0.0) < CHANNEL_POLL_SECONDS:
+        return False
+    state["ytdlp"] = now
+    from app.models.base import utcnow
+    from app.services import ytdlp_update
+
+    try:
+        with session_factory()() as session:
+            now_utc = utcnow()
+            if ytdlp_update.is_due(session, now_utc):
+                return ytdlp_update.run(session, now_utc)
+    except Exception:  # noqa: BLE001
+        log.exception("yt-dlp update check failed")
+    return False
+
+
 def run_forever(poll_seconds: float = 3.0) -> None:
     settings = get_settings()
     settings.ensure_dirs()
@@ -175,9 +212,14 @@ def run_forever(poll_seconds: float = 3.0) -> None:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
     log.info("Worker started, waiting for jobs")
+    state: dict = {}
     while not stop["flag"]:
         if not run_once(downloader):
             _daily_backup()
+            _check_channels(state)
+            if _maybe_update_ytdlp(state):
+                log.info("New yt-dlp installed: restarting the worker to load it")
+                break
             time.sleep(poll_seconds)
     log.info("Worker stopped")
 

@@ -9,6 +9,11 @@ DEFAULT_QUALITY = "default_quality"
 MIN_FREE_GB = "min_free_gb"
 LANGUAGE = "language"
 TIMEZONE = "timezone"
+YTDLP_AUTO_UPDATE = "ytdlp_auto_update"
+YTDLP_LAST_CHECK = "ytdlp_last_check"
+YTDLP_LAST_RESULT = "ytdlp_last_result"
+YTDLP_LATEST = "ytdlp_latest"
+YTDLP_UPDATE_REQUESTED = "ytdlp_update_requested"
 
 
 class AppSetting(Base):
