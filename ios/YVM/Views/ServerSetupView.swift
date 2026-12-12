@@ -127,6 +127,7 @@ struct ServerSetupView: View {
 /// Shown when neither server answers.
 struct UnreachableView: View {
     @EnvironmentObject private var session: Session
+    @ObservedObject private var store = OfflineStore.shared
     @State private var busy = false
 
     var body: some View {
@@ -134,7 +135,7 @@ struct UnreachableView: View {
             Spacer()
             Image(systemName: "wifi.exclamationmark").font(.system(size: 52)).foregroundColor(Theme.muted)
             Text(L("err.unreachable")).font(.title2.bold()).multilineTextAlignment(.center)
-            Text(L("unreachable.message", ["servers": tried])).font(.footnote).foregroundColor(Theme.muted)
+            Text(session.networkAvailable ? L("unreachable.message", ["servers": tried]) : L("err.offline")).font(.footnote).foregroundColor(Theme.muted)
                 .multilineTextAlignment(.center)
             Button {
                 Task {
@@ -151,6 +152,14 @@ struct UnreachableView: View {
             }
             .buttonStyle(PillButtonStyle(filled: true))
             .disabled(busy)
+            if store.hasItemsForSavedProfile {
+                Button {
+                    session.enterOffline()
+                } label: {
+                    Label(L("off.watchSaved"), systemImage: "arrow.down.circle")
+                }
+                .buttonStyle(PillButtonStyle(filled: false))
+            }
             Button(L("server.settings")) { session.editServers() }
                 .font(.subheadline)
                 .foregroundColor(Theme.muted)

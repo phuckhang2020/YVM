@@ -11,10 +11,19 @@ mật khẩu chỉ được nhớ đến khi tắt app. Yêu cầu iOS 15 trở 
 1. Trong Quản trị → Hồ sơ → Sửa, bật **Cho tải video về iPhone để xem offline** cho hồ sơ đó.
 2. Trong app, mở video → **Tải về máy**. Video tiếp tục tải khi app ở nền. Danh sách nằm ở tab **Đã tải**
    (vuốt sang trái để xóa).
-3. Khi không vào được máy chủ, app hiện ngay danh sách video đã tải của hồ sơ đang dùng.
+3. Khi không vào được máy chủ hoặc điện thoại mất mạng, app tự chuyển sang danh sách video đã tải của hồ sơ đang dùng.
+   Lúc mở app mà đang chờ kết nối, bấm **Xem video đã tải** để vào luôn. Có mạng lại thì app tự quay về
+   trang chủ; nếu đang xem dở một video đã tải, thanh trên cùng hiện **Vào ứng dụng** để chuyển khi muốn
+   (không cắt ngang video). Đang xem online mà mất mạng thì video đã nạp vẫn chạy, rời màn xem mới chuyển.
 4. Mỗi lần kết nối lại, app hỏi máy chủ: video bị ẩn, bỏ khỏi danh mục hoặc hồ sơ bị tắt quyền tải sẽ tự xóa khỏi iPhone.
    Vị trí đang xem và thời gian xem lúc offline được gửi lên máy chủ.
 5. Giới hạn thời gian xem vẫn áp dụng khi offline, theo con số máy chủ gửi lần cuối.
+
+## Màn xem video
+
+Trình phát nằm cố định ở trên, phần dưới (tiêu đề, mô tả, cùng danh mục hoặc playlist, rồi **Video khác**)
+cuộn riêng nên video vẫn chạy khi cuộn, giống app YouTube. Cuộn tới cuối thì tải thêm video. Chạm video
+khác để chuyển ngay. Màn xem video đã tải cũng vậy, phía dưới là **Video đã tải khác**.
 
 ## Cài lần đầu
 

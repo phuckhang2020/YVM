@@ -196,16 +196,7 @@ struct DownloadsScreen: View {
                     NavigationLink {
                         OfflineWatchScreen(video: item)
                     } label: {
-                        HStack(spacing: 12) {
-                            OfflineThumbnail(video: item).frame(width: 110)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(item.title).font(.subheadline.weight(.medium)).lineLimit(2)
-                                if let channel = item.channelName {
-                                    Text(channel).font(.caption).foregroundColor(Theme.muted).lineLimit(1)
-                                }
-                                Text(Format.duration(item.durationSec)).font(.caption2).foregroundColor(Theme.muted)
-                            }
-                        }
+                        OfflineVideoRow(video: item)
                     }
                     .listRowBackground(Theme.background)
                 }
@@ -232,6 +223,7 @@ struct DownloadsScreen: View {
 
 /// Plays a saved file. Watch time is still counted: sent to the server when it answers,
 /// otherwise kept on the phone and enforced with the last limit the server sent.
+/// Same layout as the online player: pinned at the top, the other saved videos scroll underneath.
 struct OfflineWatchScreen: View {
     @EnvironmentObject private var session: Session
     @ObservedObject private var store = OfflineStore.shared
@@ -240,6 +232,13 @@ struct OfflineWatchScreen: View {
     @StateObject private var controller = PlayerController()
     @State private var presentation = PlayerPresentation()
     @State private var blockedReason: String?
+    /// The video playing now: starts as `video`, changes when another saved video is tapped.
+    @State private var current: OfflineVideo?
+
+    private var playing: OfflineVideo { current ?? video }
+    private var others: [OfflineVideo] {
+        store.items(for: playing.profileId).filter { $0.videoId != playing.videoId }
+    }
 
     var body: some View {
         if let blockedReason {
@@ -251,26 +250,47 @@ struct OfflineWatchScreen: View {
     }
 
     private var content: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+        GeometryReader { geo in
+            VStack(spacing: 0) {
                 ZStack {
                     Color.black
                     PlayerView(player: controller.player, presentation: presentation)
                 }
-                .aspectRatio(16 / 9, contentMode: .fit)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(video.title).font(.title3.bold())
-                    if let channel = video.channelName {
-                        Text(channel).font(.subheadline.weight(.medium))
+                .frame(maxWidth: .infinity)
+                .frame(height: min(geo.size.width * 9 / 16, geo.size.height * 0.6))
+
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 8) {
+                            Color.clear.frame(height: 0).id("top")
+                            Text(playing.title).font(.title3.bold())
+                            if let channel = playing.channelName {
+                                Text(channel).font(.subheadline.weight(.medium))
+                            }
+                            Label(L("off.playingSaved"), systemImage: "arrow.down.circle.fill")
+                                .font(.caption)
+                                .foregroundColor(Theme.muted)
+                            if let text = playing.description, !text.isEmpty {
+                                Text(text).font(.footnote).foregroundColor(Theme.muted).lineLimit(6)
+                            }
+                            if !others.isEmpty {
+                                Text(L("off.otherSaved")).font(.headline).padding(.top, 12)
+                                ForEach(others) { item in
+                                    Button {
+                                        switchTo(item)
+                                    } label: {
+                                        OfflineVideoRow(video: item)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(16)
                     }
-                    Label(L("off.playingSaved"), systemImage: "arrow.down.circle.fill")
-                        .font(.caption)
-                        .foregroundColor(Theme.muted)
-                    if let text = video.description, !text.isEmpty {
-                        Text(text).font(.footnote).foregroundColor(Theme.muted).lineLimit(6)
+                    .onChange(of: playing.videoId) { _ in
+                        withAnimation { proxy.scrollTo("top", anchor: .top) }
                     }
                 }
-                .padding(.horizontal, 16)
             }
         }
         .background(Theme.background.ignoresSafeArea())
@@ -282,78 +302,129 @@ struct OfflineWatchScreen: View {
                 try? await Task.sleep(nanoseconds: 800_000_000)
                 if presentation.isPlayingElsewhere || presentation.viewController?.viewIfLoaded?.window != nil { return }
                 presentation.screenVisible = false
-                store.updatePosition(
-                    profileId: video.profileId, videoId: video.videoId, seconds: controller.currentSeconds, completed: false)
+                savePosition()
                 controller.stop()
             }
         }
     }
 
+    private func savePosition() {
+        store.updatePosition(
+            profileId: playing.profileId, videoId: playing.videoId, seconds: controller.currentSeconds, completed: false)
+    }
+
     private func start() {
         presentation.screenVisible = true
-        let status = store.localStatus(profileId: video.profileId)
+        guard controller.loadedId != playing.videoId else { return }
+        play(playing)
+    }
+
+    private func switchTo(_ item: OfflineVideo) {
+        savePosition()
+        current = item
+        play(item)
+    }
+
+    private func play(_ item: OfflineVideo) {
+        let status = store.localStatus(profileId: item.profileId)
         if !status.allowed, let reason = status.reason {
             blockedReason = reason
             return
         }
         controller.onTick = { seconds in
-            store.updatePosition(profileId: video.profileId, videoId: video.videoId, seconds: seconds, completed: false)
+            store.updatePosition(profileId: item.profileId, videoId: item.videoId, seconds: seconds, completed: false)
         }
         controller.onEnded = {
             store.updatePosition(
-                profileId: video.profileId, videoId: video.videoId, seconds: video.durationSec ?? 0, completed: true)
+                profileId: item.profileId, videoId: item.videoId, seconds: item.durationSec ?? 0, completed: true)
         }
-        controller.onHeartbeat = { seconds in Task { await count(seconds) } }
-        guard controller.loadedId != video.videoId else { return }
-        let duration = video.durationSec ?? 0
-        let resume = (!video.completed && video.positionSec > 5 && (duration == 0 || video.positionSec < duration - 5))
-            ? video.positionSec : 0
-        controller.load(id: video.videoId, url: OfflineStore.videoFile(video.profileId, video.videoId), startAt: resume)
+        controller.onHeartbeat = { seconds in Task { await count(seconds, item) } }
+        // Latest saved position (the list entry may be older than what was just watched).
+        let saved = store.entry(profileId: item.profileId, videoId: item.videoId) ?? item
+        let duration = saved.durationSec ?? 0
+        let resume = (!saved.completed && saved.positionSec > 5 && (duration == 0 || saved.positionSec < duration - 5))
+            ? saved.positionSec : 0
+        controller.load(id: item.videoId, url: OfflineStore.videoFile(item.profileId, item.videoId), startAt: resume)
     }
 
-    private func count(_ seconds: Int) async {
+    private func count(_ seconds: Int, _ item: OfflineVideo) async {
         var reported = false
-        if let api = session.api, session.me?.id == video.profileId {
+        if let api = session.api, session.me?.id == item.profileId, session.reachability == .ok {
             if let st: ScreenTime = try? await api.send(
                 "POST", "/me/screen-time/heartbeat", body: HeartbeatBody(seconds: seconds)) {
                 session.updateScreenTime(st)
                 reported = true
             }
         }
-        if !reported { store.addOfflineUsage(profileId: video.profileId, seconds: seconds) }
-        let status = store.localStatus(profileId: video.profileId)
+        if !reported { store.addOfflineUsage(profileId: item.profileId, seconds: seconds) }
+        let status = store.localStatus(profileId: item.profileId)
         if !status.allowed, let reason = status.reason {
-            store.updatePosition(
-                profileId: video.profileId, videoId: video.videoId, seconds: controller.currentSeconds, completed: false)
+            savePosition()
             controller.player.pause()
             blockedReason = reason
         }
     }
 }
 
-/// Neither server answers but videos are saved: show them instead of a dead end.
+/// One saved video in a list: thumbnail, title, channel, length.
+struct OfflineVideoRow: View {
+    let video: OfflineVideo
+
+    var body: some View {
+        HStack(spacing: 12) {
+            OfflineThumbnail(video: video).frame(width: 110)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(video.title).font(.subheadline.weight(.medium)).lineLimit(2)
+                if let channel = video.channelName {
+                    Text(channel).font(.caption).foregroundColor(Theme.muted).lineLimit(1)
+                }
+                Text(Format.duration(video.durationSec)).font(.caption2).foregroundColor(Theme.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// The saved videos instead of the online app: entered by itself when no server answers or the
+/// phone has no network, or from "Watch saved videos" while connecting.
 struct OfflineModeView: View {
     @EnvironmentObject private var session: Session
     @State private var busy = false
+
+    private var reconnected: Bool { session.reachability == .ok }
 
     var body: some View {
         NavigationView {
             DownloadsScreen()
                 .safeAreaInset(edge: .top) {
                     HStack(spacing: 10) {
-                        Image(systemName: "wifi.exclamationmark")
-                        Text(L("off.banner")).font(.footnote.weight(.semibold))
+                        Image(systemName: reconnected ? "wifi" : "wifi.exclamationmark")
+                        Text(reconnected ? L("off.reconnected") : L("off.banner"))
+                            .font(.footnote.weight(.semibold))
                         Spacer()
-                        Button {
-                            Task {
-                                busy = true
-                                await session.resolveServer()
-                                busy = false
+                        if reconnected {
+                            Button(L("off.backOnline")) { session.leaveOffline() }
+                                .font(.footnote.bold())
+                                .accessibilityIdentifier("offline.backOnline")
+                        } else {
+                            Button {
+                                Task {
+                                    busy = true
+                                    if await session.resolveServer() { session.leaveOffline() }
+                                    busy = false
+                                }
+                            } label: {
+                                if busy { ProgressView() } else { Text(L("common.retry")).font(.footnote.bold()) }
                             }
-                        } label: {
-                            if busy { ProgressView() } else { Text(L("common.retry")).font(.footnote.bold()) }
+                            .disabled(busy)
+                            Button {
+                                session.editServers()
+                            } label: {
+                                Image(systemName: "gearshape")
+                            }
+                            .accessibilityLabel(L("server.settings"))
                         }
-                        .disabled(busy)
                     }
                     .padding(12)
                     .background(Theme.surface2)
