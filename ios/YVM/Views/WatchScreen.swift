@@ -90,6 +90,8 @@ final class PlayerPresentation {
     var pictureInPicture = false
     /// False once the user really left the watch screen.
     var screenVisible = true
+    /// The inline player: its view has no window once the watch screen is really gone.
+    weak var viewController: AVPlayerViewController?
 
     /// Going full screen or into Picture in Picture hides the watch screen without leaving it.
     var isPlayingElsewhere: Bool { fullScreen || pictureInPicture }
@@ -104,6 +106,7 @@ struct PlayerView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let vc = AVPlayerViewController()
         vc.delegate = context.coordinator
+        presentation.viewController = vc
         vc.player = player
         vc.allowsPictureInPicturePlayback = true
         vc.canStartPictureInPictureAutomaticallyFromInline = true
@@ -142,7 +145,13 @@ struct PlayerView: UIViewControllerRepresentable {
             coordinator.animate(alongsideTransition: nil) { [presentation, player] context in
                 guard !context.isCancelled else { return }
                 presentation.fullScreen = false
-                if wasPlaying && player.rate == 0 { player.play() }
+                guard wasPlaying else { return }
+                // Something (AVKit or a SwiftUI re-layout) may pause right after the transition: resume.
+                for delay in [0.0, 0.4, 1.2] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        if player.rate == 0 && player.currentItem != nil && presentation.screenVisible { player.play() }
+                    }
+                }
             }
         }
 
@@ -246,12 +255,18 @@ struct WatchScreen: View {
             controller.onHeartbeat = { seconds in Task { await heartbeat(seconds) } }
         }
         .onDisappear {
-            // Full screen and Picture in Picture cover this screen but playback must go on.
+            // Full screen and Picture in Picture cover this screen but playback must go on. SwiftUI also
+            // reports "disappear" around full-screen changes, so look again a moment later and stop only
+            // if the player has really left the screen (its view no longer in a window).
             if presentation.isPlayingElsewhere { return }
-            presentation.screenVisible = false
-            countdownTask?.cancel()
-            save(controller.currentSeconds, completed: false)
-            controller.stop()
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                if presentation.isPlayingElsewhere || presentation.viewController?.viewIfLoaded?.window != nil { return }
+                presentation.screenVisible = false
+                countdownTask?.cancel()
+                save(controller.currentSeconds, completed: false)
+                controller.stop()
+            }
         }
     }
 

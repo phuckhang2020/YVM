@@ -29,6 +29,8 @@ final class Session: ObservableObject {
     @Published var editingServers = false
     /// Admin token for the in-app admin pages: memory only, so closing the app signs the parent out.
     @Published var adminToken: String?
+    /// Characters in the admin password (from /config), for the dots under the password field.
+    @Published private(set) var adminPasswordLength: Int?
     /// Last known watch time for this profile (also used to enforce the limit while offline).
     @Published private(set) var screenTime: ScreenTime?
     @Published var lastError: String?
@@ -116,6 +118,7 @@ final class Session: ObservableObject {
     /// Language is a server setting (Admin > Settings), shared with the web app.
     func loadConfig() async {
         guard let publicAPI, let config: PublicConfig = try? await publicAPI.get("/config") else { return }
+        adminPasswordLength = config.adminPasswordLength
         if L10n.supported.contains(config.language), config.language != language {
             L10n.lang = config.language
             language = config.language

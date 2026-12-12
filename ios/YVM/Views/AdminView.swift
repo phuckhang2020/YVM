@@ -34,12 +34,32 @@ struct AdminSheet: View {
                 Text(L("adminLogin.hint")).font(.subheadline).foregroundColor(Theme.muted)
                 SecureField(L("adminLogin.password"), text: $password)
                     .textContentType(.password)
+                    .accessibilityIdentifier("admin.password")
+                    .onChange(of: password) { value in
+                        // Known length: show that many dots and sign in on the last character.
+                        guard let length = session.adminPasswordLength else { return }
+                        if value.count > length { password = String(value.prefix(length)) }
+                        if password.count == length && !busy { Task { await signIn() } }
+                    }
                     .submitLabel(.go)
                     .onSubmit { Task { await signIn() } }
                     .padding(14)
                     .background(Theme.surface)
                     .cornerRadius(12)
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(white: 0.25)))
+                if let length = session.adminPasswordLength, length > 0 {
+                    HStack(spacing: 8) {
+                        ForEach(0..<length, id: \.self) { i in
+                            Circle()
+                                .strokeBorder(Color(white: 0.67), lineWidth: 2)
+                                .background(Circle().fill(i < password.count ? Color.white : Color.clear))
+                                .frame(width: 12, height: 12)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L("pin.entered", ["n": password.count]))
+                }
                 if let error {
                     Text(error).font(.footnote.weight(.semibold)).foregroundColor(Theme.accent)
                 }
@@ -79,6 +99,7 @@ struct AdminSheet: View {
             password = ""
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            password = ""
         }
         busy = false
     }

@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "1"  # CI passes the run number, so every build has its own number
 targets:
   YVM:
     type: application
@@ -17,7 +17,9 @@ targets:
       - path: YVM
         excludes:
           - Info.plist
-    scheme: {}
+    scheme:
+      testTargets:
+        - YVMUITests
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.phuckhang.yvm
@@ -34,6 +36,21 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         SWIFT_OPTIMIZATION_LEVEL: "-O"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+  YVMUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: YVMUITests
+    dependencies:
+      - target: YVM
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.phuckhang.yvm.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: YVM
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""

@@ -17,7 +17,7 @@ class _Out(BaseModel):
 
 def _check_pin(v: str | None) -> str | None:
     if v is not None and not PIN_RE.match(v):
-        raise ValueError("PIN must be 4-6 digits")
+        raise ValueError("PIN must be 4 or 6 digits")
     return v
 
 
@@ -35,6 +35,7 @@ class ProfilePublic(_Out):
     name: str
     avatar: str | None
     has_pin: bool
+    pin_length: int | None = Field(default=None, description="Digits in the PIN, so the pad can show that many dots")
 
 
 class MeOut(ProfilePublic):
@@ -448,6 +449,9 @@ class PublicConfig(BaseModel):
     language: str
     timezone: str
     app_version: str
+    admin_password_length: int | None = Field(
+        default=None, description="Characters in the admin password, so login can show that many dots"
+    )
 
 
 class YtDlpOut(BaseModel):

@@ -122,6 +122,7 @@ enum L10n {
         "off.emptyHint": "Mở một video và bấm “Tải về máy” để xem khi không có mạng.",
         "off.playingSaved": "Đang phát bản đã tải về máy",
         "off.banner": "Không có kết nối, đang xem video đã tải",
+        "app.version": "Phiên bản {v}",
     ]
 
     static let en: [String: String] = [
@@ -224,6 +225,7 @@ enum L10n {
         "off.emptyHint": "Open a video and tap “Save to phone” to watch it without a connection.",
         "off.playingSaved": "Playing the copy saved on this phone",
         "off.banner": "No connection: showing saved videos",
+        "app.version": "Version {v}",
     ]
 }
 

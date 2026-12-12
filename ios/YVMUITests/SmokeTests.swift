@@ -1,0 +1,68 @@
+import XCTest
+
+/// Runs the real app against a throwaway server started by CI (see ios/ci/seed_server.py):
+/// server setup, PIN dots, switching profile, watching until the daily limit stops the video.
+/// A crash anywhere on the way fails the test (CI then uploads the crash report).
+final class SmokeTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testSetupPinAndWatchTimeLimit() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        // 1. Server setup
+        let home = app.textFields["server.home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 30), "server setup screen did not appear")
+        shot(app, "1-setup")
+        home.tap()
+        home.typeText("http://127.0.0.1:8080")
+        app.buttons["server.save"].tap()
+
+        // 2. Profile picker (the app crashed here on older devices)
+        let parent = app.buttons["profile.Mẹ Test"]
+        XCTAssertTrue(parent.waitForExistence(timeout: 30), "profile picker did not appear (crash after setup?)")
+        sleep(3)
+        XCTAssertEqual(app.state, .runningForeground, "app is not running after setup")
+        shot(app, "2-profiles")
+
+        // 3. PIN pad shows 6 dots and signs in on the 6th digit (no OK needed)
+        parent.tap()
+        let dots = app.otherElements["pin.dots"]
+        XCTAssertTrue(dots.waitForExistence(timeout: 10))
+        XCTAssertEqual(dots.value as? String, "0/6")
+        shot(app, "3-pin")
+        for d in ["1", "2", "3", "4", "5", "6"] { app.buttons["pin.\(d)"].tap() }
+        let homeTab = app.tabBars.buttons.element(boundBy: 0)
+        XCTAssertTrue(homeTab.waitForExistence(timeout: 20), "home did not appear after the PIN")
+        shot(app, "4-home-parent")
+
+        // 4. Switch to the child profile
+        let menu = app.buttons["Hồ sơ Mẹ Test"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.tap()
+        app.buttons["Đổi hồ sơ"].tap()
+        let child = app.buttons["profile.Bé Test"]
+        XCTAssertTrue(child.waitForExistence(timeout: 20))
+        child.tap()
+
+        // 5. Watch until the 1-minute daily limit stops the video
+        let video = app.buttons["video.Video thử nghiệm"].firstMatch
+        XCTAssertTrue(video.waitForExistence(timeout: 20), "video not on the child's home")
+        shot(app, "5-home-child")
+        video.tap()
+        sleep(10)
+        shot(app, "6-watching")
+        let blocked = app.staticTexts["Hết giờ xem rồi"]
+        XCTAssertTrue(blocked.waitForExistence(timeout: 150), "the watch-time limit did not stop the video")
+        shot(app, "7-time-up")
+    }
+}

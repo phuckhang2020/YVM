@@ -51,6 +51,7 @@ struct ProfileToolbar: ToolbarContent {
             if let me = session.me {
                 Menu {
                     Text(me.name)
+                    Text(L("app.version", ["v": AppInfo.display]))
                     if let kind = session.activeKind {
                         Text(L("server.using", ["name": kind.label]))
                     }

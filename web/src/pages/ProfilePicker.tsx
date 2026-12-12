@@ -84,7 +84,7 @@ export default function ProfilePicker() {
       </main>
 
       <Modal open={!!pinFor} onClose={() => setPinFor(null)} title={pinFor ? t("pin.title", { name: pinFor.name }) : ""}>
-        {pinFor && <PinPad onSubmit={(pin) => login(pinFor, pin)} busy={busy} error={error} />}
+        {pinFor && <PinPad onSubmit={(pin) => login(pinFor, pin)} busy={busy} error={error} length={pinFor.pin_length} />}
       </Modal>
     </div>
   );

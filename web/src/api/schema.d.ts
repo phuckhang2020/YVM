@@ -1217,6 +1217,11 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /**
+             * Pin Length
+             * @description Digits in the PIN, so the pad can show that many dots
+             */
+            pin_length?: number | null;
         };
         /**
          * NextVideoOut
@@ -1459,6 +1464,11 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /**
+             * Pin Length
+             * @description Digits in the PIN, so the pad can show that many dots
+             */
+            pin_length?: number | null;
         };
         /** ProgressIn */
         ProgressIn: {
@@ -1489,6 +1499,11 @@ export interface components {
          * @description Read without login: what every client needs before the user picks a profile.
          */
         PublicConfig: {
+            /**
+             * Admin Password Length
+             * @description Characters in the admin password, so login can show that many dots
+             */
+            admin_password_length?: number | null;
             /** App Version */
             app_version: string;
             /** Language */

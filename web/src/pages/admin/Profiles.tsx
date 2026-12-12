@@ -220,7 +220,7 @@ function ProfileForm({
   }, [target]);
 
   const hadPin = target !== "new" && !!target?.has_pin;
-  const pinValid = /^\d{4,6}$/.test(pin);
+  const pinValid = /^(\d{4}|\d{6})$/.test(pin);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();

@@ -278,10 +278,14 @@ struct OfflineWatchScreen: View {
         .onAppear(perform: start)
         .onDisappear {
             if presentation.isPlayingElsewhere { return }
-            presentation.screenVisible = false
-            store.updatePosition(
-                profileId: video.profileId, videoId: video.videoId, seconds: controller.currentSeconds, completed: false)
-            controller.stop()
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                if presentation.isPlayingElsewhere || presentation.viewController?.viewIfLoaded?.window != nil { return }
+                presentation.screenVisible = false
+                store.updatePosition(
+                    profileId: video.profileId, videoId: video.videoId, seconds: controller.currentSeconds, completed: false)
+                controller.stop()
+            }
         }
     }
 

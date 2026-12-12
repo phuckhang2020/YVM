@@ -56,6 +56,12 @@ struct ServerSetupView: View {
                     .cornerRadius(12)
                 }
                 .disabled(busy || (trimmed(home).isEmpty && trimmed(remote).isEmpty))
+                .accessibilityIdentifier("server.save")
+
+                Text(L("app.version", ["v": AppInfo.display]))
+                    .font(.caption2)
+                    .foregroundColor(Theme.muted.opacity(0.7))
+                    .frame(maxWidth: .infinity)
             }
             .padding(24)
         }
@@ -81,6 +87,7 @@ struct ServerSetupView: View {
                 }
             }
             TextField(placeholder, text: text)
+                .accessibilityIdentifier("server.\(kind.rawValue)")
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .disableAutocorrection(true)

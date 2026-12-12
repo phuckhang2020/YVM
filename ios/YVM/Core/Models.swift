@@ -14,6 +14,7 @@ struct PublicConfig: Decodable {
     let language: String
     let timezone: String
     let appVersion: String
+    let adminPasswordLength: Int?
 }
 
 struct ProfilePublic: Decodable, Identifiable, Hashable {
@@ -21,6 +22,8 @@ struct ProfilePublic: Decodable, Identifiable, Hashable {
     let name: String
     let avatar: String?
     let hasPin: Bool
+    /// Digits in the PIN (4 or 6), so the pad shows that many dots. Nil for older PINs.
+    let pinLength: Int?
 }
 
 struct TokenResponse: Decodable {

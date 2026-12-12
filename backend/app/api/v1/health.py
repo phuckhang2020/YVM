@@ -9,6 +9,7 @@ from app import __version__
 from app.api.deps import DbSession
 from app.db import current_revision
 from app.schemas import PublicConfig
+from app.models.settings import ADMIN_PASSWORD_LENGTH
 from app.services import app_settings
 
 
@@ -86,4 +87,9 @@ def public_config(session: DbSession) -> PublicConfig:
         language=app_settings.language(session),
         timezone=app_settings.timezone_name(session),
         app_version=__version__,
+        admin_password_length=_int_or_none(app_settings.get_value(session, ADMIN_PASSWORD_LENGTH)),
     )
+
+
+def _int_or_none(value: str | None) -> int | None:
+    return int(value) if value and value.isdigit() else None

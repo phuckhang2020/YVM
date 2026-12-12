@@ -1285,6 +1285,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "pin_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Digits in the PIN, so the pad can show that many dots",
+            "title": "Pin Length"
           }
         },
         "required": [
@@ -2064,6 +2076,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "pin_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Digits in the PIN, so the pad can show that many dots",
+            "title": "Pin Length"
           }
         },
         "required": [
@@ -2126,6 +2150,18 @@
       "PublicConfig": {
         "description": "Read without login: what every client needs before the user picks a profile.",
         "properties": {
+          "admin_password_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Characters in the admin password, so login can show that many dots",
+            "title": "Admin Password Length"
+          },
           "app_version": {
             "title": "App Version",
             "type": "string"

@@ -210,7 +210,7 @@ export const en: Record<MessageKey, string> = {
   "prof.created": "Profile created",
   "prof.deleteTitle": "Delete profile?",
   "prof.deleteMessage": "The profile “{name}” and its watch history will be deleted. Videos in the library are not affected.",
-  "prof.pinInvalid": "A PIN has 4 to 6 digits.",
+  "prof.pinInvalid": "A PIN has 4 or 6 digits.",
   "prof.new": "New profile",
   "prof.edit": "Edit profile",
   "prof.namePlaceholder": "e.g. Anna",
@@ -227,7 +227,7 @@ export const en: Record<MessageKey, string> = {
   "prof.removePin": "Remove PIN",
   "prof.noPin": "No PIN",
   "prof.newPin": "New PIN",
-  "prof.pinPlaceholder": "4 to 6 digits",
+  "prof.pinPlaceholder": "4 or 6 digits",
   "prof.create": "Create profile",
 
   "set.tool.yes": "yes",
