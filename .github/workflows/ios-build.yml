@@ -176,7 +176,8 @@ jobs:
           echo "--- 2. server already set, profile 2 signs in by itself"
           xcrun simctl spawn "$UDID" defaults write com.phuckhang.yvm yvm.server.home "http://127.0.0.1:8080"
           SIMCTL_CHILD_YVM_CI_PROFILE=2 xcrun simctl launch "$UDID" com.phuckhang.yvm
-          sleep 25
+          for i in $(seq 1 45); do grep -q '"GET /api/v1/me/screen-time' "$RUNNER_TEMP/api.log" && break; sleep 2; done
+          sleep 5
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/out-2-home.png" || true
           alive || { echo "::error::app is not running with a server set"; exit 1; }
           grep -q '"GET /api/v1/me/playlists' "$RUNNER_TEMP/api.log" || { echo "::error::app did not reach the home screen"; exit 1; }
