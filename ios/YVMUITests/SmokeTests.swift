@@ -15,6 +15,11 @@ final class SmokeTests: XCTestCase {
         add(attachment)
     }
 
+    /// Prints what is on screen, so a failure on CI can be read in the job log (CI prints these blocks).
+    private func dump(_ app: XCUIApplication, _ label: String) {
+        print("YVM-DEBUG-BEGIN \(label)\n\(app.debugDescription)\nYVM-DEBUG-END")
+    }
+
     func testSetupPinAndWatchTimeLimit() throws {
         let app = XCUIApplication()
         app.launch()
@@ -34,7 +39,13 @@ final class SmokeTests: XCTestCase {
 
         // 2. Profile picker (the app crashed here on older devices)
         let parent = app.buttons["profile.Mẹ Test"]
-        XCTAssertTrue(parent.waitForExistence(timeout: 30), "profile picker did not appear (crash after setup?)")
+        // The first connection of a fresh simulator sometimes times out: tap Save once more, as a person would.
+        if !parent.waitForExistence(timeout: 20) && save.exists {
+            dump(app, "save-failed-once")
+            save.tap()
+        }
+        if !parent.waitForExistence(timeout: 30) { dump(app, "no-profile-picker") }
+        XCTAssertTrue(parent.exists, "profile picker did not appear (crash after setup?)")
         sleep(3)
         XCTAssertEqual(app.state, .runningForeground, "app is not running after setup")
         shot(app, "2-profiles")

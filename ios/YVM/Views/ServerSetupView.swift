@@ -152,6 +152,10 @@ struct UnreachableView: View {
             }
             .buttonStyle(PillButtonStyle(filled: true))
             .disabled(busy)
+            if store.profile != nil && !store.hasItemsForSavedProfile {
+                // Say why there is no offline mode, instead of leaving the user guessing.
+                Text(L("off.noneSaved")).font(.footnote).foregroundColor(Theme.muted).multilineTextAlignment(.center)
+            }
             if store.hasItemsForSavedProfile {
                 Button {
                     session.enterOffline()

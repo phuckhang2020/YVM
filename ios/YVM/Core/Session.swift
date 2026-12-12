@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import Network
 import SwiftUI
@@ -48,7 +47,7 @@ final class Session: ObservableObject {
     private let tokenKey = "yvm.profileToken"
     private var resolving: Task<Bool, Never>?
     private let pathMonitor = NWPathMonitor()
-    private var playbackWatch: AnyCancellable?
+    private var playbackWaiter: Task<Void, Never>?
     /// The server stopped answering while a video was playing: look again once it stops.
     private var recheckAfterPlayback = false
 
@@ -71,12 +70,6 @@ final class Session: ObservableObject {
             Task { @MainActor in self?.networkChanged(ok) }
         }
         pathMonitor.start(queue: DispatchQueue(label: "com.phuckhang.yvm.network"))
-        playbackWatch = PlaybackActivity.shared.$count
-            .removeDuplicates()
-            .sink { [weak self] count in
-                guard count == 0 else { return }
-                Task { @MainActor in self?.playbackStopped() }
-            }
     }
 
     var hasServers: Bool { homeURL != nil || remoteURL != nil }
@@ -136,6 +129,7 @@ final class Session: ObservableObject {
     private func markUnreachable() {
         if PlaybackActivity.shared.isActive && reachability == .ok && !offlineBrowsing {
             recheckAfterPlayback = true
+            whenPlaybackStops()
             return
         }
         reachability = .unreachable
@@ -170,6 +164,22 @@ final class Session: ObservableObject {
         }
     }
 
+    /// Looks every 2 s whether the video has stopped (paused, ended, or stalled without network).
+    private func whenPlaybackStops() {
+        guard playbackWaiter == nil else { return }
+        playbackWaiter = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard let self else { return }
+                if !PlaybackActivity.shared.isActive {
+                    self.playbackWaiter = nil
+                    self.playbackStopped()
+                    return
+                }
+            }
+        }
+    }
+
     /// No video is playing any more: apply a switch that was held back while one was.
     private func playbackStopped() {
         if recheckAfterPlayback {
@@ -189,7 +199,9 @@ final class Session: ObservableObject {
         reachability = .ok
         recheckAfterPlayback = false
         // Back online. While a saved video plays, the offline screen stays and offers "Back to the app".
-        if offlineBrowsing && !PlaybackActivity.shared.isActive { offlineBrowsing = false }
+        if offlineBrowsing {
+            if PlaybackActivity.shared.isActive { whenPlaybackStops() } else { offlineBrowsing = false }
+        }
         Task { await loadConfig() }
     }
 
@@ -218,8 +230,8 @@ final class Session: ObservableObject {
     /// Returns which servers answered, for the setup screen.
     func saveServers(home: URL?, remote: URL?, preferred newPreferred: ServerKind) async throws -> [ServerKind: Bool] {
         // One after the other (no `async let`): simpler for older iOS versions, at most a few seconds.
-        let homeOK = await APIClient.probe(home)
-        let remoteOK = await APIClient.probe(remote)
+        let homeOK = await APIClient.probe(home, patient: true)
+        let remoteOK = await APIClient.probe(remote, patient: true)
         let results: [ServerKind: Bool] = [.home: homeOK, .remote: remoteOK]
         guard results.values.contains(true) else { throw APIError.unreachable }
 

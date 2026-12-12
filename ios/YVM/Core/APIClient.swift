@@ -50,11 +50,23 @@ struct APIClient {
         return URLSession(configuration: config)
     }()
 
-    /// True when GET /api/v1/health answers with a working database within about 3 seconds.
-    static func probe(_ base: URL?) async -> Bool {
+    /// Longer wait when the user taps "Save and connect": the very first connection after
+    /// installing can take more than 3 seconds.
+    private static let setupProbeSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 8
+        config.timeoutIntervalForResource = 10
+        config.waitsForConnectivity = false
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: config)
+    }()
+
+    /// True when GET /api/v1/health answers with a working database within about 3 seconds
+    /// (8 seconds with `patient`, for the setup screen).
+    static func probe(_ base: URL?, patient: Bool = false) async -> Bool {
         guard let base, let url = URL(string: base.absoluteString + "/api/v1/health") else { return false }
         do {
-            let (data, response) = try await probeSession.data(from: url)
+            let (data, response) = try await (patient ? setupProbeSession : probeSession).data(from: url)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { return false }
             return try decoder.decode(Health.self, from: data).database.ok
         } catch {
