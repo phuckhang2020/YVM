@@ -561,6 +561,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/mix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A shuffled mix: the start video, then videos from the same categories, then the rest */
+        get: operations["my_mix_api_v1_me_mix_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/offline/check": {
         parameters: {
             query?: never;
@@ -1222,6 +1239,16 @@ export interface components {
              * @description Digits in the PIN, so the pad can show that many dots
              */
             pin_length?: number | null;
+        };
+        /**
+         * MixOut
+         * @description A shuffled "Mix": items[0] is the start video. Pass the same seed again to get the same order.
+         */
+        MixOut: {
+            /** Items */
+            items: components["schemas"]["VideoCard"][];
+            /** Seed */
+            seed: number;
         };
         /**
          * NextVideoOut
@@ -3060,6 +3087,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VideoPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_mix_api_v1_me_mix_get: {
+        parameters: {
+            query?: {
+                /** @description Start the mix with this video */
+                video_id?: number | null;
+                /** @description Prefer this category (and start in it without video_id) */
+                category_id?: number | null;
+                /** @description Same seed, same order; omit for a new mix */
+                seed?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixOut"];
                 };
             };
             /** @description Validation Error */

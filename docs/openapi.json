@@ -1310,6 +1310,28 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MixOut": {
+        "description": "A shuffled \"Mix\": items[0] is the start video. Pass the same seed again to get the same order.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VideoCard"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed",
+          "items"
+        ],
+        "title": "MixOut",
+        "type": "object"
+      },
       "NextVideoOut": {
         "description": "next is null at the end of the list: autoplay stops there.",
         "properties": {
@@ -4932,6 +4954,112 @@
           }
         ],
         "summary": "History",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/mix": {
+      "get": {
+        "operationId": "my_mix_api_v1_me_mix_get",
+        "parameters": [
+          {
+            "description": "Start the mix with this video",
+            "in": "query",
+            "name": "video_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start the mix with this video",
+              "title": "Video Id"
+            }
+          },
+          {
+            "description": "Prefer this category (and start in it without video_id)",
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prefer this category (and start in it without video_id)",
+              "title": "Category Id"
+            }
+          },
+          {
+            "description": "Same seed, same order; omit for a new mix",
+            "in": "query",
+            "name": "seed",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Same seed, same order; omit for a new mix",
+              "title": "Seed"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MixOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A shuffled mix: the start video, then videos from the same categories, then the rest",
         "tags": [
           "profile"
         ]

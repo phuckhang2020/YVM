@@ -64,3 +64,12 @@ export const BackspaceIcon = (p: P) => (
     <path d="m12 9 6 6M18 9l-6 6" />
   </svg>
 );
+export const MixIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M16 3h5v5" />
+    <path d="M4 20 21 3" />
+    <path d="M21 16v5h-5" />
+    <path d="m15 15 6 6" />
+    <path d="M4 4l5 5" />
+  </svg>
+);

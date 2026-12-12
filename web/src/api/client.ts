@@ -13,6 +13,7 @@ export type Schemas = components["schemas"];
 export type VideoCard = Schemas["VideoCard"];
 export type VideoDetail = Schemas["VideoDetail"];
 export type VideoPage = Schemas["VideoPage"];
+export type Mix = Schemas["MixOut"];
 export type Category = Schemas["CategoryWithCount"];
 export type Me = Schemas["MeOut"];
 export type ProfilePublic = Schemas["ProfilePublic"];

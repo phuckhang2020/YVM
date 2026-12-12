@@ -35,6 +35,7 @@ kể cả danh mục tạo sau. Hồ sơ còn lại (các con) chỉ thấy danh
 | `GET /me/videos?category_id=&q=&page=&page_size=` | Video được xem, mới nhất trước; tìm kiếm không phân biệt dấu |
 | `GET /me/videos/{id}` | Chi tiết + `stream_url` |
 | `GET /me/videos/{id}/next?category_id=` | Video kế tiếp trong cùng danh mục; `{"next": null}` khi hết danh sách (không quay vòng) |
+| `GET /me/mix?video_id=&category_id=&seed=&limit=` | Danh sách kết hợp (Mix): `{seed, items}`, `items[0]` là video bắt đầu, rồi video cùng danh mục, rồi phần còn lại, trộn theo `seed` (cùng seed cùng thứ tự; bỏ trống thì máy chủ chọn). `limit` tối đa 200 |
 | `GET /me/continue` | Video đang xem dở |
 | `GET /me/history` | Lịch sử xem |
 | `PUT /me/progress/{id}` `{position_sec, completed?}` | Lưu vị trí; tự đánh dấu xem xong khi đạt 95% |

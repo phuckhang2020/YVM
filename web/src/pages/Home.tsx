@@ -6,6 +6,8 @@ import { TimeLeftPill, useScreenTime } from "../components/ScreenTime";
 import { useAsync } from "../lib/useAsync";
 import { useSession } from "../session";
 import { useI18n } from "../i18n";
+import { useNavigate } from "react-router";
+import { MixTile, mixHref } from "../components/Mix";
 
 const ROW_SIZE = 12;
 
@@ -20,6 +22,17 @@ export default function Home() {
   const { me, categories } = useSession();
   const visible = categories.filter((c) => c.video_count > 0);
   const screenTime = useScreenTime();
+  const navigate = useNavigate();
+
+  const startMix = async (categoryId?: number) => {
+    try {
+      const res = unwrap(await api.GET("/api/v1/me/mix", { params: { query: { category_id: categoryId, limit: 1 } } }));
+      const first = res.items[0];
+      if (first) navigate(mixHref(first.id, { seed: res.seed, start: first.id, category: categoryId }));
+    } catch {
+      home.reload();
+    }
+  };
 
   const home = useAsync<HomeData>(async () => {
     const playlistsReq = api
@@ -60,6 +73,10 @@ export default function Home() {
       {home.data && (
         <>
           <VideoRow title={t("home.continue")} videos={home.data.continueWatching} />
+          <MixRow
+            data={home.data}
+            onStart={startMix}
+          />
           {home.data.playlists.map((p) => (
             <VideoRow
               key={`p${p.id}`}
@@ -86,5 +103,38 @@ export default function Home() {
         </>
       )}
     </AppShell>
+  );
+}
+
+/** "Mixes": one tile for everything, one per category with at least two videos. */
+function MixRow({ data, onStart }: { data: HomeData; onStart: (categoryId?: number) => void }) {
+  const { t } = useI18n();
+  const cats = data.rows.filter((r) => r.category.video_count >= 2 && r.videos.length > 0);
+  const anyVideo = data.continueWatching[0] ?? data.rows.find((r) => r.videos.length > 0)?.videos[0] ?? data.playlists[0]?.items[0];
+  const total = data.rows.reduce((n, r) => n + r.category.video_count, 0) + data.playlists.reduce((n, p) => n + p.items.length, 0);
+  if (!anyVideo || total < 2) return null;
+  const tiles = [
+    { key: "all", title: t("mix.mine"), hint: t("mix.mineHint"), thumb: anyVideo, categoryId: undefined as number | undefined },
+    ...cats.map((r) => ({
+      key: `c${r.category.id}`,
+      title: t("mix.of", { name: r.category.name }),
+      hint: t("mix.categoryHint", { name: r.category.name }),
+      thumb: r.videos[Math.min(1, r.videos.length - 1)],
+      categoryId: r.category.id,
+    })),
+  ];
+  return (
+    <section className="mb-9">
+      <div className="mb-3 px-4 sm:px-6">
+        <h2 className="text-xl font-bold">{t("mix.row")}</h2>
+      </div>
+      <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto scroll-px-4 px-4 pb-1 sm:scroll-px-6 sm:px-6">
+        {tiles.map((tile) => (
+          <div key={tile.key} className="w-[72vw] max-w-[320px] shrink-0 snap-start sm:w-[300px]">
+            <MixTile title={tile.title} hint={tile.hint} thumb={tile.thumb} onStart={() => onStart(tile.categoryId)} />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
