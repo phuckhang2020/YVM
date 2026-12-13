@@ -87,7 +87,7 @@ export function MixPanel({
           <CloseIcon width={18} height={18} />
         </button>
       </div>
-      <ol ref={list} className="max-h-[min(60vh,520px)] overflow-y-auto overscroll-contain py-1" data-testid="mix-list">
+      <ol ref={list} className="mix-list max-h-[min(60vh,520px)] overflow-y-auto overscroll-contain py-1" data-testid="mix-list">
         {items.map((v, i) => {
           const current = v.id === currentId;
           return (
