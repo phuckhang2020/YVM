@@ -86,20 +86,29 @@ final class SmokeTests: XCTestCase {
         sleep(10)
         shot(app, "6-watching")
 
-        // 5b. Tapping the playing video shows the play/pause button in its middle.
+        // 5b. Tapping the playing video shows the system play/pause button in its middle
+        // (AVKit on iOS 16+). If the tap itself landed on that button and paused, play again.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap()
-        sleep(1)
+        let playPause = app.buttons["Play/Pause"]
+        XCTAssertTrue(playPause.waitForExistence(timeout: 5), "no play/pause button on the video after a tap")
         buttons(app, "player-tapped")
         shot(app, "6b-player-tapped")
+        if playPause.label == "Play" { playPause.tap() }
 
-        // 5c. Sideways: two panes (video + details left, list right), still playing.
+        // 5c. Sideways: two panes, the video on the left, the list on the right; still playing.
         XCUIDevice.shared.orientation = .landscapeLeft
-        sleep(3)
+        sleep(2)
+        let window = app.windows.firstMatch.frame
+        if playPause.exists {
+            XCTAssertLessThan(playPause.frame.midX, window.width * 0.45, "player is not in the left pane")
+        }
         buttons(app, "landscape")
+        sleep(3)
         shot(app, "6c-landscape")
         XCTAssertEqual(app.state, .runningForeground, "app is not running after turning sideways")
         XCUIDevice.shared.orientation = .portrait
         sleep(2)
+        if playPause.exists && playPause.label == "Play" { playPause.tap() }
         let blocked = app.staticTexts["Hết giờ xem rồi"]
         XCTAssertTrue(blocked.waitForExistence(timeout: 150), "the watch-time limit did not stop the video")
         shot(app, "7-time-up")
