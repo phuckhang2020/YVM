@@ -92,6 +92,8 @@ export const vi = {
   "watch.upNext": "Tiếp theo",
   "watch.endOfList": "Đã xem hết danh sách này.",
   "watch.replay": "Xem lại",
+  "watch.play": "Phát",
+  "watch.pause": "Tạm dừng",
   "mix.title": "Danh sách kết hợp",
   "mix.of": "Mix – {name}",
   "mix.start": "Danh sách kết hợp",

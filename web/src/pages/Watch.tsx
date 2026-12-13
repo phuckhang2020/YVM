@@ -12,7 +12,7 @@ import {
 } from "../api/client";
 import { ScreenTimeBlock, TimeLeftPill, useScreenTime } from "../components/ScreenTime";
 import { AppShell } from "../components/AppShell";
-import { MixIcon, PlayIcon, ReplayIcon } from "../components/Icons";
+import { MixIcon, PauseIcon, PlayIcon, ReplayIcon } from "../components/Icons";
 import { MIX_LIMIT, MixPanel, mixHref, newSeed, readMix } from "../components/Mix";
 import { ErrorBox, Spinner, Toggle } from "../components/ui";
 import { Thumbnail, VideoCard, watchHref } from "../components/Video";
@@ -25,6 +25,7 @@ import { useI18n } from "../i18n";
 const SAVE_EVERY_MS = 10_000;
 const COUNTDOWN_SEC = 5;
 const HEARTBEAT_SEC = 15;
+const CENTER_BUTTON_MS = 2500;
 
 type EndState = { kind: "playing" } | { kind: "countdown"; next: Card } | { kind: "ended"; next: Card | null };
 
@@ -80,6 +81,27 @@ export default function Watch() {
   const [end, setEnd] = useState<EndState>({ kind: "playing" });
   const [autoplayBusy, setAutoplayBusy] = useState(false);
   const [showDescription, setShowDescription] = useState(false);
+
+  // ------------------------------------------------------------ centre play/pause button
+  // A tap on the video shows a big play/pause button in the middle for a moment (YouTube style).
+  // It stays up while the video is paused. Native controls keep working; the browsers' own
+  // big centre play button is hidden in index.css so the two never overlap.
+  const [paused, setPaused] = useState(true);
+  const [centerVisible, setCenterVisible] = useState(false);
+  const centerTimer = useRef<number | undefined>(undefined);
+  const flashCenter = useCallback(() => {
+    setCenterVisible(true);
+    window.clearTimeout(centerTimer.current);
+    centerTimer.current = window.setTimeout(() => setCenterVisible(false), CENTER_BUTTON_MS);
+  }, []);
+  useEffect(() => () => window.clearTimeout(centerTimer.current), []);
+  const togglePlay = () => {
+    const el = player.current;
+    if (!el) return;
+    if (el.paused || el.ended) el.play().catch(() => undefined);
+    else el.pause();
+    flashCenter();
+  };
 
   // ------------------------------------------------------------ progress
   const save = useCallback(
@@ -147,6 +169,7 @@ export default function Watch() {
     lastSaved.current = -1;
     retriedMedia.current = false;
     setShowDescription(false);
+    setCenterVisible(false);
     window.scrollTo({ top: 0 });
   }, [id]);
 
@@ -252,10 +275,28 @@ export default function Watch() {
               poster={video?.thumb_url}
               className="h-full w-full"
               onLoadedMetadata={onLoadedMetadata}
-              onPause={() => save()}
+              onPause={() => {
+                setPaused(true);
+                save();
+              }}
+              onPlay={() => {
+                setPaused(false);
+              }}
+              onPointerUp={flashCenter}
               onEnded={onEnded}
               onError={onMediaError}
             />
+            {video && end.kind === "playing" && (centerVisible || paused) && (
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={paused ? t("watch.play") : t("watch.pause")}
+                data-testid="center-play"
+                className="absolute left-1/2 top-1/2 z-[5] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm sm:h-20 sm:w-20"
+              >
+                {paused ? <PlayIcon width={34} height={34} /> : <PauseIcon width={34} height={34} />}
+              </button>
+            )}
             {!video && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <Spinner />

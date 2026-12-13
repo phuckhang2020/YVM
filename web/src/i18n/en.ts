@@ -90,6 +90,8 @@ export const en: Record<MessageKey, string> = {
   "watch.upNext": "Up next",
   "watch.endOfList": "You've reached the end of this list.",
   "watch.replay": "Replay",
+  "watch.play": "Play",
+  "watch.pause": "Pause",
   "mix.title": "Mix",
   "mix.of": "Mix – {name}",
   "mix.start": "Mix",

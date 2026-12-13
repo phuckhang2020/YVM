@@ -113,3 +113,12 @@ body {
     max-height: calc(100dvh - 3.5rem - 4.75rem);
   }
 }
+
+/* The watch page draws its own centre play/pause button; hide the browsers' built-in one. */
+.watch-player video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+.watch-player video::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+}
