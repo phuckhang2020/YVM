@@ -46,6 +46,12 @@ export const PlayIcon = (p: P) => (
     <path d="M8 5v14l11-7z" />
   </svg>
 );
+export const PauseIcon = (p: P) => (
+  <svg {...base} fill="currentColor" stroke="none" {...p}>
+    <rect x="6" y="4.5" width="4" height="15" rx="1" />
+    <rect x="14" y="4.5" width="4" height="15" rx="1" />
+  </svg>
+);
 export const ReplayIcon = (p: P) => (
   <svg {...base} {...p}>
     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
