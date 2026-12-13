@@ -20,6 +20,14 @@ final class SmokeTests: XCTestCase {
         print("YVM-DEBUG-BEGIN \(label)\n\(app.debugDescription)\nYVM-DEBUG-END")
     }
 
+    /// Prints the buttons on screen with their frames (shorter than a full dump).
+    private func buttons(_ app: XCUIApplication, _ label: String) {
+        let lines = app.buttons.allElementsBoundByIndex.prefix(40).map { b in
+            "\(b.identifier) | \(b.label) | \(b.frame) | hittable=\(b.isHittable)"
+        }
+        print("YVM-DEBUG-BEGIN \(label) window=\(app.windows.firstMatch.frame)\n\(lines.joined(separator: "\n"))\nYVM-DEBUG-END")
+    }
+
     func testSetupPinAndWatchTimeLimit() throws {
         let app = XCUIApplication()
         app.launch()
@@ -77,6 +85,37 @@ final class SmokeTests: XCTestCase {
         video.tap()
         sleep(10)
         shot(app, "6-watching")
+
+        // 5b. Tapping the playing video shows the system play/pause button in its middle
+        // (AVKit on iOS 16+). If the tap itself landed on that button and paused, play again.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap()
+        let playPause = app.buttons["Play/Pause"]
+        XCTAssertTrue(playPause.waitForExistence(timeout: 5), "no play/pause button on the video after a tap")
+        buttons(app, "player-tapped")
+        shot(app, "6b-player-tapped")
+        if playPause.label == "Play" { playPause.tap() }
+
+        // 5c. Sideways: two panes, the video on the left, the list on the right; still playing.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        let window = app.windows.firstMatch.frame
+        // The list heading moves to the right pane, the title stays on the left.
+        let heading = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cùng danh mục")).firstMatch
+        let title = app.staticTexts["Video thử nghiệm"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "list heading missing sideways")
+        print("YVM-DEBUG-BEGIN panes heading=\(heading.frame) title=\(title.frame)\nYVM-DEBUG-END")
+        XCTAssertGreaterThan(heading.frame.minX, window.width * 0.5, "list is not in the right pane")
+        XCTAssertLessThan(title.frame.minX, window.width * 0.5, "details are not in the left pane")
+        buttons(app, "landscape")
+        sleep(3)
+        let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screen.name = "6c-landscape"
+        screen.lifetime = .keepAlways
+        add(screen)
+        XCTAssertEqual(app.state, .runningForeground, "app is not running after turning sideways")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        if playPause.exists && playPause.label == "Play" { playPause.tap() }
         let blocked = app.staticTexts["Hết giờ xem rồi"]
         XCTAssertTrue(blocked.waitForExistence(timeout: 150), "the watch-time limit did not stop the video")
         shot(app, "7-time-up")
