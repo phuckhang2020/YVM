@@ -38,3 +38,78 @@ body {
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/*
+ * Watch page on phones and tablets (below the desktop breakpoint, 1024 px).
+ * Classic media-query syntax on purpose: old iPhones/iPads (iOS 15) use this page in Safari.
+ *
+ * Portrait (or a tall window): one column, and the player sticks under the header while the
+ * list below scrolls, like the YouTube app. `.watch-main` becomes `display: contents` so the
+ * sticky player's containing block is the whole page column, not just the video + title block.
+ */
+@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 1023.98px) and (min-height: 521px) {
+  .watch-layout {
+    gap: 0;
+  }
+  .watch-main {
+    display: contents;
+  }
+  .watch-player {
+    position: sticky;
+    top: calc(3.5rem + env(safe-area-inset-top));
+    z-index: 20;
+  }
+  .watch-side {
+    margin-top: 1.5rem;
+  }
+}
+
+/*
+ * Phone turned sideways (short landscape window): desktop-like two panes that fill the screen
+ * under the header. Video and details on the left, the mix / related list on the right, each
+ * with its own scrolling.
+ */
+@media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 520px) {
+  .watch-layout {
+    flex-direction: row;
+    gap: 1rem;
+    /* cancel <main>'s pt-3 / pb-10 so the page itself does not scroll */
+    margin-top: -0.75rem;
+    margin-bottom: -2.5rem;
+    height: calc(100vh - 3.5rem - env(safe-area-inset-top));
+    height: calc(100dvh - 3.5rem - env(safe-area-inset-top));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+  .watch-main {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .watch-player {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin-top: 0;
+    border-radius: 0.75rem;
+  }
+  .watch-info {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .watch-side {
+    width: clamp(240px, 38%, 380px);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  /* the mix panel's own list may use (almost) the whole pane height */
+  .watch-side .mix-list {
+    max-height: calc(100vh - 3.5rem - 4.75rem);
+    max-height: calc(100dvh - 3.5rem - 4.75rem);
+  }
+}

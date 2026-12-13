@@ -239,10 +239,10 @@ export default function Watch() {
 
   return (
     <AppShell sidebar={false}>
-      <div className="mx-auto flex max-w-[1700px] flex-col gap-6 lg:flex-row lg:px-6">
-        <div className="min-w-0 flex-1">
+      <div className="watch-layout mx-auto flex max-w-[1700px] flex-col gap-6 lg:flex-row lg:px-6">
+        <div className="watch-main min-w-0 flex-1">
           {/* The <video> element stays mounted across videos so iOS lets the next one play. */}
-          <div className="relative -mt-3 aspect-video w-full overflow-hidden bg-black lg:mt-0 lg:rounded-xl">
+          <div className="watch-player relative -mt-3 aspect-video w-full shrink-0 overflow-hidden bg-black lg:mt-0 lg:rounded-xl">
             <video
               ref={player}
               src={video?.stream_url}
@@ -268,7 +268,7 @@ export default function Watch() {
           </div>
 
           {video && (
-            <div className="px-4 pt-3 lg:px-0">
+            <div className="watch-info px-4 pt-3 lg:px-0">
               <h1 className="text-lg font-bold leading-snug sm:text-xl">{video.title}</h1>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -312,7 +312,7 @@ export default function Watch() {
           )}
         </div>
 
-        <aside className="w-full shrink-0 px-4 lg:w-[400px] lg:px-0">
+        <aside className="watch-side w-full shrink-0 px-4 lg:w-[400px] lg:px-0">
           {mix && mixItems.length > 0 && (
             <MixPanel
               items={mixItems}
