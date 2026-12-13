@@ -234,35 +234,20 @@ struct WatchScreen: View {
     }
 
     /// Like the YouTube app: the player stays pinned at the top and keeps playing while the
-    /// title, description and other videos scroll underneath it.
+    /// title, description and other videos scroll underneath it. Sideways: two panes (see WatchLayout).
     private var content: some View {
-        GeometryReader { geo in
-            VStack(spacing: 0) {
-                ZStack {
-                    Color.black
-                    PlayerView(player: controller.player, presentation: presentation)
-                    if detail == nil { ProgressView() }
-                    endOverlay
-                }
-                // 16:9 across the width. Turned sideways it takes at most 60% of the height,
-                // so the list underneath can still scroll.
-                .frame(maxWidth: .infinity)
-                .frame(height: min(geo.size.width * 9 / 16, geo.size.height * 0.6))
-
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            Color.clear.frame(height: 0).id("top")
-                            if let detail { info(detail) }
-                            relatedSection
-                            moreSection
-                        }
-                    }
-                    .onChange(of: activeId) { _ in
-                        withAnimation { proxy.scrollTo("top", anchor: .top) }
-                    }
-                }
+        WatchLayout(scrollKey: activeId) {
+            ZStack {
+                Color.black
+                PlayerView(player: controller.player, presentation: presentation)
+                if detail == nil { ProgressView() }
+                endOverlay
             }
+        } info: {
+            if let detail { info(detail) }
+        } list: {
+            relatedSection
+            moreSection
         }
         .background(Theme.background.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)

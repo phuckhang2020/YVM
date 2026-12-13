@@ -20,6 +20,14 @@ final class SmokeTests: XCTestCase {
         print("YVM-DEBUG-BEGIN \(label)\n\(app.debugDescription)\nYVM-DEBUG-END")
     }
 
+    /// Prints the buttons on screen with their frames (shorter than a full dump).
+    private func buttons(_ app: XCUIApplication, _ label: String) {
+        let lines = app.buttons.allElementsBoundByIndex.prefix(40).map { b in
+            "\(b.identifier) | \(b.label) | \(b.frame) | hittable=\(b.isHittable)"
+        }
+        print("YVM-DEBUG-BEGIN \(label) window=\(app.windows.firstMatch.frame)\n\(lines.joined(separator: "\n"))\nYVM-DEBUG-END")
+    }
+
     func testSetupPinAndWatchTimeLimit() throws {
         let app = XCUIApplication()
         app.launch()
@@ -77,6 +85,21 @@ final class SmokeTests: XCTestCase {
         video.tap()
         sleep(10)
         shot(app, "6-watching")
+
+        // 5b. Tapping the playing video shows the play/pause button in its middle.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap()
+        sleep(1)
+        buttons(app, "player-tapped")
+        shot(app, "6b-player-tapped")
+
+        // 5c. Sideways: two panes (video + details left, list right), still playing.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        buttons(app, "landscape")
+        shot(app, "6c-landscape")
+        XCTAssertEqual(app.state, .runningForeground, "app is not running after turning sideways")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
         let blocked = app.staticTexts["Hết giờ xem rồi"]
         XCTAssertTrue(blocked.waitForExistence(timeout: 150), "the watch-time limit did not stop the video")
         shot(app, "7-time-up")

@@ -287,47 +287,39 @@ struct OfflineWatchScreen: View {
     }
 
     private var content: some View {
-        GeometryReader { geo in
-            VStack(spacing: 0) {
-                ZStack {
-                    Color.black
-                    PlayerView(player: controller.player, presentation: presentation)
+        WatchLayout(scrollKey: playing.videoId) {
+            ZStack {
+                Color.black
+                PlayerView(player: controller.player, presentation: presentation)
+            }
+        } info: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(playing.title).font(.title3.bold())
+                if let channel = playing.channelName {
+                    Text(channel).font(.subheadline.weight(.medium))
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: min(geo.size.width * 9 / 16, geo.size.height * 0.6))
-
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 8) {
-                            Color.clear.frame(height: 0).id("top")
-                            Text(playing.title).font(.title3.bold())
-                            if let channel = playing.channelName {
-                                Text(channel).font(.subheadline.weight(.medium))
-                            }
-                            Label(L("off.playingSaved"), systemImage: "arrow.down.circle.fill")
-                                .font(.caption)
-                                .foregroundColor(Theme.muted)
-                            if let text = playing.description, !text.isEmpty {
-                                Text(text).font(.footnote).foregroundColor(Theme.muted).lineLimit(6)
-                            }
-                            if !others.isEmpty {
-                                Text(L("off.otherSaved")).font(.headline).padding(.top, 12)
-                                ForEach(others) { item in
-                                    Button {
-                                        switchTo(item)
-                                    } label: {
-                                        OfflineVideoRow(video: item)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
+                Label(L("off.playingSaved"), systemImage: "arrow.down.circle.fill")
+                    .font(.caption)
+                    .foregroundColor(Theme.muted)
+                if let text = playing.description, !text.isEmpty {
+                    Text(text).font(.footnote).foregroundColor(Theme.muted).lineLimit(6)
+                }
+            }
+            .padding(16)
+        } list: {
+            if !others.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("off.otherSaved")).font(.headline)
+                    ForEach(others) { item in
+                        Button {
+                            switchTo(item)
+                        } label: {
+                            OfflineVideoRow(video: item)
                         }
-                        .padding(16)
-                    }
-                    .onChange(of: playing.videoId) { _ in
-                        withAnimation { proxy.scrollTo("top", anchor: .top) }
+                        .buttonStyle(.plain)
                     }
                 }
+                .padding(16)
             }
         }
         .background(Theme.background.ignoresSafeArea())
