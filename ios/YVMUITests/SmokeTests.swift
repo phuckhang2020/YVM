@@ -99,12 +99,19 @@ final class SmokeTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
         let window = app.windows.firstMatch.frame
-        if playPause.exists {
-            XCTAssertLessThan(playPause.frame.midX, window.width * 0.45, "player is not in the left pane")
-        }
+        // The list heading moves to the right pane, the title stays on the left.
+        let heading = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cùng danh mục")).firstMatch
+        let title = app.staticTexts["Video thử nghiệm"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "list heading missing sideways")
+        print("YVM-DEBUG-BEGIN panes heading=\(heading.frame) title=\(title.frame)\nYVM-DEBUG-END")
+        XCTAssertGreaterThan(heading.frame.minX, window.width * 0.5, "list is not in the right pane")
+        XCTAssertLessThan(title.frame.minX, window.width * 0.5, "details are not in the left pane")
         buttons(app, "landscape")
         sleep(3)
-        shot(app, "6c-landscape")
+        let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screen.name = "6c-landscape"
+        screen.lifetime = .keepAlways
+        add(screen)
         XCTAssertEqual(app.state, .runningForeground, "app is not running after turning sideways")
         XCUIDevice.shared.orientation = .portrait
         sleep(2)
